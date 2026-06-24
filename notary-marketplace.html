@@ -1338,6 +1338,7 @@
       <p class="subtitle">Post your job in 60 seconds. Verified notaries near you bid in real time.<br>You pick the best price, rating, or location. No middleman.</p>
       <div class="hero-ctas">
         <button class="btn btn-primary btn-block" onclick="goTo('post-job')">Post a Job</button>
+        <button class="express-cta" onclick="openExpress()">⚡ Need a notary NOW</button>
         <button class="notary-link" onclick="setMode('notary')">Are you a notary? Sign in here →</button>
       </div>
 
@@ -1919,6 +1920,46 @@
       <div class="modal-foot" style="display:flex;gap:8px;">
         <button class="btn btn-ghost" id="rev-skip" style="flex:1;text-align:center;">Skip</button>
         <button class="btn btn-primary" id="rev-submit" style="flex:2;" disabled>Submit Review</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       101: EXPRESS CHECKOUT MODAL
+       ============================================================ -->
+  <div class="overlay" id="express-overlay">
+    <div class="modal" style="width:360px;max-width:360px;">
+      <div class="modal-head">
+        <div class="modal-head-info">
+          <div class="modal-title">⚡ Need a notary now</div>
+          <div class="modal-sub">Urgent jobs get priority placement.</div>
+        </div>
+        <button class="modal-close" onclick="closeExpress()">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="field-label" for="ex-service">Service type</label>
+          <select id="ex-service" class="field-input" onchange="updateExpressPrice()">
+            <option value="Acknowledgment">Acknowledgment</option>
+            <option value="Jurat">Jurat</option>
+            <option value="Loan Signing">Loan Signing</option>
+            <option value="Power of Attorney">Power of Attorney</option>
+            <option value="Apostille">Apostille</option>
+            <option value="Real Estate">Real Estate</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="ex-zip">ZIP code</label>
+          <input type="text" id="ex-zip" class="field-input" inputmode="numeric" maxlength="5" placeholder="94538">
+        </div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#444;cursor:pointer;">
+          <input type="checkbox" id="ex-agree" style="margin-top:2px;">
+          <span>Yes, I'll pay <strong id="ex-price">$0</strong> to get this done in the next 2 hours.</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" style="width:100%;" onclick="submitExpress()">Find a notary now</button>
       </div>
     </div>
   </div>
@@ -5268,6 +5309,66 @@ function b7Route() {
   } else if (h === '') {
     // no-op — normal in-app navigation drives goTo()
   }
+}
+
+/* ================================================================
+   101 — Express checkout (urgent job)
+   ================================================================ */
+function expressBasePrice(service) {
+  // base estimate, then 100% urgency markup
+  const base = calculateSuggestedPrice([service], 1, 'Mobile');
+  return base * 2;
+}
+function updateExpressPrice() {
+  const svc = document.getElementById('ex-service')?.value;
+  const el = document.getElementById('ex-price');
+  if (el) el.textContent = '$' + expressBasePrice(svc);
+}
+function openExpress() {
+  document.getElementById('ex-zip').value = '';
+  document.getElementById('ex-agree').checked = false;
+  updateExpressPrice();
+  document.getElementById('express-overlay').classList.add('open');
+}
+function closeExpress() {
+  document.getElementById('express-overlay').classList.remove('open');
+}
+function submitExpress() {
+  const svc = document.getElementById('ex-service').value;
+  const zip = document.getElementById('ex-zip').value.trim();
+  const agree = document.getElementById('ex-agree').checked;
+  if (!/^\d{5}$/.test(zip)) { toast('Enter a valid 5-digit ZIP'); return; }
+  if (!agree) { toast('Please confirm the urgent price'); return; }
+  const price = expressBasePrice(svc);
+  const job = {
+    id: uid('j'),
+    customerName: STATE.currentUser?.name || 'You',
+    customerEmail: STATE.currentUser?.email || '',
+    services: [svc],
+    serviceType: svc,
+    signatures: 1,
+    notaryPreference: 'Mobile',
+    location: zip,
+    locationLat: null,
+    locationLng: null,
+    dateTime: new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 16),
+    notes: 'URGENT — needed within 2 hours.',
+    startingPrice: price,
+    suggestedPrice: price,
+    urgency: 'urgent',
+    allowInstantBook: true,
+    status: 'open',
+    acceptedBidId: null,
+    postedAt: Date.now(),
+    isUserJob: true
+  };
+  STATE.jobs.push(job);
+  saveState();
+  if (sb && sbUser) sbSaveJob(job).catch(err => console.warn('[Supabase] express save:', err));
+  seedBidsForUserJob(job);
+  closeExpress();
+  toast('Urgent job posted — notaries are bidding now');
+  goTo('my-job');
 }
 
 /* ================================================================
