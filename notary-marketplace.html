@@ -1685,6 +1685,7 @@
       <div class="page-subtitle">Here are jobs in your area you can bid on.</div>
       <div id="notary-settings-panel" style="display:none;"></div>
       <div id="dash-distance-banner"></div>
+      <div id="dash-insurance-banner"></div>
 
       <div class="stats-row">
         <div class="stat-card">
@@ -3390,6 +3391,7 @@ function renderDashboard() {
 
   renderWinRate();
   renderTaxTools(wonBids);
+  renderInsuranceBanner();
 
   document.getElementById('dash-job-count').textContent = filteredJobs.length + ' open near you';
 
@@ -3837,7 +3839,7 @@ async function submitNotaryLogin() {
   // Best-effort fetch of notary's current rating for dashboard display
   if (sb && sbUser) {
     sb.from('profiles')
-      .select('rating, reviews_count, home_address, home_lat, home_lng, max_travel_mi')
+      .select('rating, reviews_count, home_address, home_lat, home_lng, max_travel_mi, tax_id_last4, insurance_file_path, insurance_expires_at')
       .eq('id', sbUser.id).maybeSingle()
       .then(({ data }) => {
         if (data && notarySession) {
@@ -3847,6 +3849,9 @@ async function submitNotaryLogin() {
           notarySession.homeLat         = data.home_lat       ?? notarySession.homeLat     ?? null;
           notarySession.homeLng         = data.home_lng       ?? notarySession.homeLng     ?? null;
           notarySession.maxTravelMi     = data.max_travel_mi  ?? notarySession.maxTravelMi ?? 25;
+          notarySession._w9Last4        = data.tax_id_last4   ?? notarySession._w9Last4    ?? null;
+          notarySession._insurancePath  = data.insurance_file_path ?? notarySession._insurancePath ?? null;
+          notarySession._insuranceExpires = data.insurance_expires_at ?? notarySession._insuranceExpires ?? null;
           if (document.getElementById('notary-dashboard').classList.contains('active')) renderDashboard();
         }
       }).catch(() => {});
@@ -5669,8 +5674,98 @@ function renderNotarySettingsPanelRefresh() {
   if (notarySettingsPanelOpen) { toggleNotarySettings(); toggleNotarySettings(); }
 }
 
-/* Insurance section is fully implemented in feature 104. */
-function renderInsuranceSection() { return ''; }
+/* ================================================================
+   104 — Notary E&O insurance upload
+   ================================================================ */
+let selectedInsuranceFile = null;
+
+function insuranceDaysLeft() {
+  const exp = notarySession?._insuranceExpires;
+  if (!exp) return null;
+  const ms = new Date(exp + 'T00:00:00').getTime() - Date.now();
+  return Math.ceil(ms / (24 * 3600 * 1000));
+}
+
+function renderInsuranceSection() {
+  const exp = notarySession?._insuranceExpires || '';
+  const hasFile = !!notarySession?._insurancePath;
+  const days = insuranceDaysLeft();
+  let banner = '';
+  if (days !== null && days <= 30 && days >= 0) {
+    banner = `<div class="b7-banner yellow" style="margin-bottom:10px;">Your E&O insurance expires in ${days} day${days !== 1 ? 's' : ''} — please re-upload before it lapses.</div>`;
+  } else if (days !== null && days < 0) {
+    banner = `<div class="b7-banner red" style="margin-bottom:10px;">Your E&O insurance has expired. Upload a current policy to keep bidding.</div>`;
+  }
+  return `
+    <div class="b7-section" style="margin-top:16px;">
+      <h4>E&amp;O Insurance</h4>
+      ${banner}
+      <div style="font-size:10px;color:#888;margin-bottom:10px;">Upload your Errors &amp; Omissions policy (PDF, JPG, or PNG).${hasFile ? ' A policy is on file.' : ''}</div>
+      <div class="field">
+        <input type="file" id="ins-file" accept=".pdf,.jpg,.jpeg,.png" onchange="onInsuranceFileChange(this)">
+        <div id="ins-file-name" style="font-size:10px;color:#666;margin-top:4px;">${hasFile ? 'Current policy on file' : ''}</div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label class="field-label" for="ins-expires">Expiration date</label>
+        <input type="date" id="ins-expires" class="field-input" value="${escapeHTML(exp)}" style="max-width:170px;">
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveInsurance()">Save insurance</button>
+    </div>
+  `;
+}
+
+function onInsuranceFileChange(input) {
+  const file = input.files[0];
+  const nameEl = document.getElementById('ins-file-name');
+  if (!file) { selectedInsuranceFile = null; return; }
+  if (!ALLOWED_MIME.has(file.type) || file.size > MAX_FILE_BYTES) {
+    toast(file.size > MAX_FILE_BYTES ? 'File exceeds 10 MB' : 'Only PDF, JPG, or PNG allowed');
+    input.value = ''; selectedInsuranceFile = null; return;
+  }
+  selectedInsuranceFile = file;
+  if (nameEl) nameEl.textContent = file.name;
+}
+
+async function saveInsurance() {
+  const exp = document.getElementById('ins-expires')?.value || null;
+  let path = notarySession?._insurancePath || null;
+  if (sb && sbUser && selectedInsuranceFile) {
+    const ext = selectedInsuranceFile.name.split('.').pop().toLowerCase();
+    const up = await uploadFile('notary-licenses', `${sbUser.id}/insurance.${ext}`, selectedInsuranceFile);
+    if (up.path) path = up.path;
+    else { toast('Upload failed — try again'); return; }
+  }
+  if (notarySession) {
+    notarySession._insurancePath = path;
+    notarySession._insuranceExpires = exp;
+  }
+  if (sb && sbUser) {
+    try {
+      await sb.from('profiles').update({
+        insurance_file_path: path,
+        insurance_expires_at: exp
+      }).eq('id', sbUser.id);
+    } catch (e) { console.warn('[insurance] save:', e); }
+  }
+  selectedInsuranceFile = null;
+  toast('Insurance saved');
+  renderNotarySettingsPanelRefresh();
+}
+
+/* Dashboard reminder banner for an expiring/expired policy. */
+function renderInsuranceBanner() {
+  const el = document.getElementById('dash-insurance-banner');
+  if (!el) return;
+  const days = insuranceDaysLeft();
+  if (days === null) { el.innerHTML = ''; return; }
+  if (days < 0) {
+    el.innerHTML = `<div class="b7-banner red">Your E&O insurance has expired. <button class="btn btn-ghost btn-sm" style="font-size:9px;padding:2px 8px;" onclick="toggleNotarySettings()">Re-upload</button></div>`;
+  } else if (days <= 30) {
+    el.innerHTML = `<div class="b7-banner yellow">E&O insurance expires in ${days} day${days !== 1 ? 's' : ''}. <button class="btn btn-ghost btn-sm" style="font-size:9px;padding:2px 8px;" onclick="toggleNotarySettings()">Re-upload</button></div>`;
+  } else {
+    el.innerHTML = '';
+  }
+}
 
 /* Placeholder check: a notary must have a W-9 before their first payout. */
 function notaryCanPayout() { return !!(notarySession?._w9Last4); }
