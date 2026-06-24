@@ -1871,6 +1871,7 @@
         <form id="bid-form" novalidate>
           <div class="field">
             <label class="field-label" for="bm-price">Your bid</label>
+            <div class="qbid-chips" id="bm-quick-chips"></div>
             <div id="bm-ceiling-hint" style="font-size:9.5px;color:#aaa;margin-top:-2px;margin-bottom:5px;">Ceiling: —</div>
             <div class="price-input-wrap">
               <span>$</span>
@@ -3363,6 +3364,8 @@ function openBidModal(jobId) {
   $bmMessage.value = '';
   $bmPriceErr.style.display = 'none';
   $bmPrice.closest('.field').classList.remove('has-error');
+
+  renderQuickBidChips(job);   // 98
 
   $bidOverlay.classList.add('open');
   setTimeout(() => $bmPrice.focus(), 200);
@@ -5184,6 +5187,35 @@ function b7Route() {
   } else if (h === '') {
     // no-op — normal in-app navigation drives goTo()
   }
+}
+
+/* ================================================================
+   98 — Quick-bid presets
+   ================================================================ */
+function renderQuickBidChips(job) {
+  const el = document.getElementById('bm-quick-chips');
+  if (!el) return;
+  const base = Number(job.suggestedPrice) || Number(job.startingPrice) || 0;
+  if (!base) { el.innerHTML = ''; return; }
+  const ceiling = Number(job.startingPrice) || base;
+  const presets = [
+    { label: 'Match suggested', val: base },
+    { label: 'Beat by 5%',  val: Math.round(base * 0.95) },
+    { label: 'Beat by 10%', val: Math.round(base * 0.90) },
+    { label: 'Beat by 20%', val: Math.round(base * 0.80) }
+  ];
+  el.innerHTML = presets
+    // keep only chips strictly under the customer ceiling
+    .filter(p => p.val < ceiling || p.label === 'Match suggested')
+    .map(p => `<button type="button" class="qbid-chip" onclick="applyQuickBid(${p.val}, this)">${p.label} ($${p.val})</button>`)
+    .join('');
+}
+
+function applyQuickBid(val, btn) {
+  const input = document.getElementById('bm-price');
+  if (input) input.value = val;
+  document.querySelectorAll('#bm-quick-chips .qbid-chip').forEach(c => c.classList.remove('on'));
+  if (btn) btn.classList.add('on');
 }
 
 /* ================================================================
