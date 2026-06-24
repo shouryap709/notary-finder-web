@@ -8,6 +8,7 @@ import { FONT } from '../theme';
 import { useTheme } from '../ThemeContext';
 import { setLanguage } from '../i18n';
 import { signOut, fetchMyProfile, updateMyProfile } from '../lib/supabase';
+import { isHapticsEnabled, setHapticsEnabled, hapticLight } from '../lib/haptics';
 import pkg from '../../package.json';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -20,7 +21,14 @@ export default function SettingsScreen({ navigation }: Props) {
   const { colors, mode, toggleMode } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [notif, setNotif] = useState(true);
+  const [haptics, setHaptics] = useState(isHapticsEnabled());
   const isEs = i18n.language?.startsWith('es');
+
+  function toggleHaptics(v: boolean) {
+    setHaptics(v);
+    setHapticsEnabled(v);
+    if (v) hapticLight();
+  }
 
   useEffect(() => {
     fetchMyProfile().then(p => { if (p?.notifications_enabled != null) setNotif(!!p.notifications_enabled); });
@@ -55,6 +63,7 @@ export default function SettingsScreen({ navigation }: Props) {
         <Text style={styles.section}>{t('settings.preferences')}</Text>
         <Row label={t('settings.pushNotifications')} right={<Switch value={notif} onValueChange={toggleNotif} />} />
         <Row label={t('settings.darkMode')} right={<Switch value={mode === 'dark'} onValueChange={toggleMode} />} />
+        <Row label={t('settings.haptics')} right={<Switch value={haptics} onValueChange={toggleHaptics} />} />
         <Row label={t('settings.language')} value={isEs ? 'Español' : 'English'} onPress={() => setLanguage(isEs ? 'en' : 'es')} />
 
         <Text style={styles.section}>{t('settings.about')}</Text>

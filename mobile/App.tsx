@@ -2,9 +2,10 @@
  * NotaryFinder mobile app — navigation root.
  * @format
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { loadHapticsPref } from './src/lib/haptics';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -61,6 +62,7 @@ function Navigation(): React.JSX.Element {
 }
 
 export default function App(): React.JSX.Element {
+  useEffect(() => { loadHapticsPref(); }, []);
   return (
     <SafeAreaProvider>
       <ThemeProvider>

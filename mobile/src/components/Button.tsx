@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
 import { FONT } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { hapticLight } from '../lib/haptics';
 
 type Props = {
   title: string;
@@ -15,11 +16,12 @@ export default function Button({ title, onPress, variant = 'primary', disabled, 
   const { colors, radius } = useTheme();
   const styles = useMemo(() => makeStyles(colors, radius), [colors, radius]);
   const isPrimary = variant === 'primary';
+  const handlePress = () => { if (isPrimary) hapticLight(); onPress(); };
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       disabled={disabled}
-      onPress={onPress}
+      onPress={handlePress}
       style={[styles.base, isPrimary ? styles.primary : styles.secondary, disabled && styles.disabled, style]}>
       <Text style={[styles.text, isPrimary ? styles.primaryText : styles.secondaryText]}>{title}</Text>
     </TouchableOpacity>

@@ -8,6 +8,7 @@ import Button from '../components/Button';
 import { FONT } from '../theme';
 import { useTheme } from '../ThemeContext';
 import { placeBid } from '../lib/supabase';
+import { hapticLight, hapticHeavy } from '../lib/haptics';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BidPlacement'>;
 
@@ -22,12 +23,14 @@ export default function BidPlacementScreen({ navigation, route }: Props) {
 
   async function submit() {
     const amount = parseFloat(price);
-    if (!amount || amount <= 0) { Alert.alert(t('bid.enterPrice'), t('bid.validAmount')); return; }
+    if (!amount || amount <= 0) { hapticHeavy(); Alert.alert(t('bid.enterPrice'), t('bid.validAmount')); return; }
     setBusy(true);
     try {
       await placeBid(jobId, amount, message.trim());
+      hapticLight();
       navigation.navigate('Dashboard', { flash: t('bid.placed') });
     } catch (e: any) {
+      hapticHeavy();
       Alert.alert(t('bid.enterPrice'), e?.message || t('auth.tryAgain'));
     } finally { setBusy(false); }
   }
