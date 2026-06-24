@@ -1691,6 +1691,8 @@
         </div>
       </div>
 
+      <div id="dash-winrate"></div>
+
       <div class="section-label">Available jobs <span class="count" id="dash-job-count"></span></div>
       <div class="dash-jobs-list" id="dash-jobs-list">
         <!-- Rendered dynamically -->
@@ -3174,6 +3176,8 @@ function renderDashboard() {
       bannerEl.innerHTML = '';
     }
   }
+
+  renderWinRate();
 
   document.getElementById('dash-job-count').textContent = filteredJobs.length + ' open near you';
 
@@ -5132,6 +5136,56 @@ function b7Route() {
   } else if (h === '') {
     // no-op — normal in-app navigation drives goTo()
   }
+}
+
+/* ================================================================
+   92 — Notary win-rate by service
+   ================================================================ */
+function renderWinRate() {
+  const el = document.getElementById('dash-winrate');
+  if (!el) return;
+  const myId = STATE.notaryUser.id;
+  const myBids = STATE.bids.filter(b => b.notaryId === myId);
+  if (myBids.length === 0) { el.innerHTML = ''; return; }
+
+  // Group by the primary service of each bid's job.
+  const groups = {};
+  myBids.forEach(b => {
+    const job = findJobById(b.jobId);
+    const svc = job ? jobPrimaryService(job) : 'Other';
+    if (!groups[svc]) groups[svc] = { placed: 0, won: 0 };
+    groups[svc].placed++;
+    if (b.status === 'accepted') groups[svc].won++;
+  });
+
+  const rows = Object.entries(groups)
+    .map(([svc, g]) => ({ svc, placed: g.placed, won: g.won, rate: g.placed ? g.won / g.placed : 0 }))
+    .sort((a, b) => b.rate - a.rate);
+
+  const barsHTML = rows.map(r => `
+    <div class="wr-row">
+      <div class="wr-name">${escapeHTML(r.svc)}</div>
+      <div class="wr-bar-track"><div class="wr-bar-fill" style="width:${Math.round(r.rate * 100)}%;"></div></div>
+      <div class="wr-pct">${Math.round(r.rate * 100)}% (${r.won}/${r.placed})</div>
+    </div>
+  `).join('');
+
+  // Auto-insight from the largest gap between best and worst service.
+  let insightHTML = '';
+  if (rows.length >= 2) {
+    const best = rows[0], worst = rows[rows.length - 1];
+    if (best.rate - worst.rate >= 0.15 && best.svc !== worst.svc) {
+      insightHTML = `<div class="wr-insight">You win <strong>${Math.round(best.rate*100)}%</strong> of ${escapeHTML(best.svc)} bids but only <strong>${Math.round(worst.rate*100)}%</strong> of ${escapeHTML(worst.svc)} — consider lowering ${escapeHTML(worst.svc)} bids.</div>`;
+    }
+  }
+
+  el.innerHTML = `
+    <div class="wr-wrap">
+      <div class="section-label">Win rate by service</div>
+      ${barsHTML}
+      ${insightHTML}
+    </div>
+  `;
 }
 
 /* ================================================================
