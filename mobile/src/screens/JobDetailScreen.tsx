@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, Alert, Platform, Linking, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { launchCamera } from 'react-native-image-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -66,6 +67,16 @@ export default function JobDetailScreen({ navigation, route }: Props) {
   const service = job.services?.length ? job.services.join(', ') : job.service_type || 'Notary job';
   const when = job.date_time ? new Date(job.date_time).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : t('job.flexible');
 
+  const hasCoords = job.location_lat != null && job.location_lng != null;
+  function openDirections() {
+    if (!hasCoords) return;
+    const lat = job.location_lat, lng = job.location_lng;
+    const url = Platform.OS === 'ios' ? `maps://?q=${lat},${lng}` : `geo:${lat},${lng}?q=${lat},${lng}`;
+    Linking.openURL(url).catch(() => {
+      Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`);
+    });
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.body}>
@@ -76,6 +87,26 @@ export default function JobDetailScreen({ navigation, route }: Props) {
         <Row label={t('job.signatures')} value={job.signatures} />
         <Row label={t('job.customerMax')} value={job.starting_price != null ? `$${job.starting_price}` : null} />
         <Row label={t('job.notes')} value={job.notes} />
+        {hasCoords && (
+          <>
+            <MapView
+              provider={PROVIDER_DEFAULT}
+              style={styles.map}
+              pointerEvents="none"
+              initialRegion={{
+                latitude: job.location_lat as number,
+                longitude: job.location_lng as number,
+                latitudeDelta: 0.02,
+                longitudeDelta: 0.02,
+              }}
+            >
+              <Marker coordinate={{ latitude: job.location_lat as number, longitude: job.location_lng as number }} />
+            </MapView>
+            <TouchableOpacity style={styles.directionsBtn} onPress={openDirections} activeOpacity={0.8}>
+              <Text style={styles.directionsText}>{t('job.getDirections')}</Text>
+            </TouchableOpacity>
+          </>
+        )}
         {proofUrl && (
           <>
             <Text style={[styles.label, { marginTop: 16 }]}>{t('job.proofPhoto')}</Text>
@@ -103,5 +134,8 @@ const makeStyles = (colors: any, radius: any) => StyleSheet.create({
   value: { fontSize: 14, color: colors.text, marginTop: 3, fontFamily: FONT },
   muted: { color: colors.muted, fontSize: 13, fontFamily: FONT },
   proof: { width: '100%', height: 200, borderRadius: radius.md, marginTop: 8 },
+  map: { width: '100%', height: 200, borderRadius: radius.md, marginTop: 16 },
+  directionsBtn: { marginTop: 10, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingVertical: 11, alignItems: 'center' },
+  directionsText: { color: colors.text, fontSize: 13, fontWeight: '600', fontFamily: FONT },
   footer: { padding: 18, borderTopWidth: 1, borderTopColor: colors.line },
 });

@@ -46,7 +46,8 @@
     "addProof": "Add proof photo",
     "replaceProof": "Replace proof photo",
     "uploading": "Uploading…",
-    "flexible": "Flexible"
+    "flexible": "Flexible",
+    "getDirections": "Get directions"
   },
   "bid": {
     "title": "Place a bid",

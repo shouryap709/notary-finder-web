@@ -42,6 +42,8 @@ export type Job = {
   signatures?: number;
   notary_preference?: string;
   location_address?: string;
+  location_lat?: number | null;
+  location_lng?: number | null;
   date_time?: string | null;
   notes?: string | null;
   starting_price?: number;
@@ -98,7 +100,7 @@ export async function updateMyProfile(patch: Partial<NotaryProfile>) {
 export async function fetchOpenJobs(): Promise<Job[]> {
   const { data, error } = await supabase
     .from('jobs')
-    .select('id,service_type,services,signatures,notary_preference,location_address,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
+    .select('id,service_type,services,signatures,notary_preference,location_address,location_lat,location_lng,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
     .eq('status', 'open')
     .order('created_at', { ascending: false });
   if (error) throw error;
@@ -108,7 +110,7 @@ export async function fetchOpenJobs(): Promise<Job[]> {
 export async function fetchJob(id: string): Promise<Job | null> {
   const { data } = await supabase
     .from('jobs')
-    .select('id,service_type,services,signatures,notary_preference,location_address,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
+    .select('id,service_type,services,signatures,notary_preference,location_address,location_lat,location_lng,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
     .eq('id', id)
     .maybeSingle();
   return data ?? null;
