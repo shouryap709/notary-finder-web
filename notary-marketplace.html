@@ -1924,6 +1924,26 @@
   </div>
 
   <!-- ============================================================
+       100: JOB PREVIEW MODAL — shown before final post
+       ============================================================ -->
+  <div class="overlay" id="job-preview-overlay">
+    <div class="modal" style="width:420px;max-width:420px;">
+      <div class="modal-head">
+        <div class="modal-head-info">
+          <div class="modal-title">Preview your job</div>
+          <div class="modal-sub">Make sure everything looks right.</div>
+        </div>
+        <button class="modal-close" onclick="closeJobPreview()">&#x2715;</button>
+      </div>
+      <div class="modal-body" id="job-preview-body"></div>
+      <div class="modal-foot" style="display:flex;gap:8px;">
+        <button class="btn btn-ghost" style="flex:1;" onclick="closeJobPreview()">Edit</button>
+        <button class="btn btn-primary" style="flex:2;" onclick="confirmPostJob()">Confirm and Post</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
        94: TESTIMONIAL MODAL — shown after a 5-star review
        ============================================================ -->
   <div class="overlay" id="testimonial-overlay">
@@ -2752,9 +2772,6 @@ $jobForm.addEventListener('submit', async e => {
     if (!validateStep(s)) { goToStep(s); return; }
   }
 
-  const submitBtn = $jobForm.querySelector('[type="submit"]');
-  setLoading(submitBtn, true);
-
   const services = [...selectedServices];
   const job = {
     id: uid('j'),
@@ -2776,6 +2793,55 @@ $jobForm.addEventListener('submit', async e => {
     postedAt: Date.now(),
     isUserJob: true
   };
+
+  // 100: show a preview before actually posting.
+  showJobPreview(job);
+});
+
+/* ----- 100: Job preview step ----- */
+let _pendingJob = null;
+function showJobPreview(job) {
+  _pendingJob = job;
+  const body = document.getElementById('job-preview-body');
+  if (body) body.innerHTML = renderJobPreviewCard(job);
+  document.getElementById('job-preview-overlay').classList.add('open');
+}
+function closeJobPreview() {
+  document.getElementById('job-preview-overlay').classList.remove('open');
+}
+async function confirmPostJob() {
+  const job = _pendingJob;
+  if (!job) return;
+  closeJobPreview();
+  await finalizePostJob(job, $jobForm.querySelector('[type="submit"]'));
+}
+
+function renderJobPreviewCard(job) {
+  return `
+    <div class="preview-banner">This is exactly how notaries near you will see your job.</div>
+    <div class="job-card" style="cursor:default;">
+      <div class="job-card-row">
+        <div class="job-icon-wrap">${serviceIcon(jobPrimaryService(job))}</div>
+        <div class="job-card-info">
+          <div class="job-card-title">${escapeHTML(jobServiceLabel(job))}</div>
+          <div class="job-card-meta">${job.signatures} sig${job.signatures !== 1 ? 's' : ''} <span class="sep">·</span> ${escapeHTML(job.location)} <span class="sep">·</span> ${formatDateTime(job.dateTime)}</div>
+          <div class="job-card-tags">
+            <span class="job-tag">${escapeHTML(job.notaryPreference)}</span>
+            ${jobServices(job).map(s => `<span class="job-tag">${escapeHTML(s)}</span>`).join('')}
+          </div>
+          ${job.notes ? `<div class="job-card-meta" style="margin-top:6px;">"${escapeHTML(job.notes)}"</div>` : ''}
+        </div>
+        <div class="job-card-right">
+          <div class="job-ceiling-label">Customer's max</div>
+          <div class="job-ceiling">$${job.startingPrice}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function finalizePostJob(job, submitBtn) {
+  setLoading(submitBtn, true);
 
   // Authenticate the customer when Supabase is configured
   if (sb) {
@@ -2834,9 +2900,10 @@ $jobForm.addEventListener('submit', async e => {
   seedBidsForUserJob(job);
 
   setLoading(submitBtn, false);
+  _pendingJob = null;
   toast('Job posted — notaries are bidding now');
   goTo('my-job');
-});
+}
 
 /* When the user posts a job, drop in a few realistic bids
    (one immediate, two delayed) to make the demo feel live. */
