@@ -50,6 +50,7 @@ export type Job = {
   starting_price?: number;
   suggested_price?: number;
   status?: string;
+  accepted_bid_id?: string | null;
   proof_photo_path?: string | null;
   signature_file_path?: string | null;
 };
@@ -186,6 +187,64 @@ export async function submitAppFeedback(score: number, comment: string) {
     page_url: 'mobile-app',
   });
   if (error) throw error;
+}
+
+/** Suggested price formula — mirrors the web marketplace. */
+const SERVICE_ADDONS: Record<string, number> = { Apostille: 30, 'Loan Signing': 50, 'Real Estate': 40 };
+export function calculateSuggestedPrice(services: string[], signatures: number, preference: string) {
+  let price = 15;
+  price += (Number(signatures) || 0) * 5;
+  if (preference === 'Mobile') price += 25;
+  services.forEach(s => { price += SERVICE_ADDONS[s] || 0; });
+  return price;
+}
+
+export type NewJob = {
+  services: string[];
+  signatures: number;
+  notary_preference: string;
+  location_address: string;
+  location_lat?: number | null;
+  location_lng?: number | null;
+  date_time?: string | null;
+  notes?: string | null;
+  starting_price: number;
+  suggested_price: number;
+};
+
+/** Insert a new customer job. Returns the created row id. */
+export async function createJob(job: NewJob): Promise<string> {
+  const session = await getSession();
+  const { data, error } = await supabase.from('jobs').insert({
+    customer_id: session?.user.id ?? null,
+    service_type: job.services[0] || 'Other',
+    services: job.services,
+    signatures: job.signatures,
+    notary_preference: job.notary_preference,
+    location_address: job.location_address,
+    location_lat: job.location_lat ?? null,
+    location_lng: job.location_lng ?? null,
+    date_time: job.date_time ?? null,
+    notes: job.notes ?? null,
+    starting_price: job.starting_price,
+    suggested_price: job.suggested_price,
+    status: 'open',
+  }).select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+
+/** Jobs posted by the current customer. */
+export async function fetchMyJobs(): Promise<Job[]> {
+  const session = await getSession();
+  if (!session) return [];
+  const { data, error } = await supabase
+    .from('jobs')
+    .select('id,service_type,services,signatures,notary_preference,location_address,location_lat,location_lng,date_time,notes,starting_price,suggested_price,status,accepted_bid_id,proof_photo_path')
+    .eq('customer_id', session.user.id)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
 }
 
 export async function placeBid(jobId: string, price: number, message: string) {
