@@ -1704,6 +1704,7 @@
       </div>
 
       <div id="dash-winrate"></div>
+      <div id="dash-tax-tools"></div>
 
       <div class="section-label">Available jobs <span class="count" id="dash-job-count"></span></div>
       <div class="dash-jobs-list" id="dash-jobs-list">
@@ -3214,6 +3215,7 @@ function renderDashboard() {
   }
 
   renderWinRate();
+  renderTaxTools(wonBids);
 
   document.getElementById('dash-job-count').textContent = filteredJobs.length + ' open near you';
 
@@ -5182,6 +5184,64 @@ function b7Route() {
   } else if (h === '') {
     // no-op — normal in-app navigation drives goTo()
   }
+}
+
+/* ================================================================
+   97 — 1099-NEC preview generator
+   ================================================================ */
+function notaryYearEarnings(wonBids) {
+  const year = new Date().getFullYear();
+  return wonBids
+    .filter(b => new Date(b.placedAt).getFullYear() === year)
+    .reduce((sum, b) => sum + (Number(b.price) || 0), 0);
+}
+
+function renderTaxTools(wonBids) {
+  const el = document.getElementById('dash-tax-tools');
+  if (!el) return;
+  const earned = notaryYearEarnings(wonBids);
+  if (earned <= 600) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div style="margin:14px 0;">
+      <button class="btn btn-ghost btn-sm" onclick="generate1099Preview(${earned})">Download 1099 preview</button>
+    </div>
+  `;
+}
+
+function generate1099Preview(earned) {
+  const year = new Date().getFullYear();
+  const name = notarySession?._w9Name || notarySession?.name || 'Notary';
+  const last4 = notarySession?._w9Last4 ? '•••-••-' + notarySession._w9Last4 : '•••-••-••••';
+  const amount = Number(earned).toFixed(2);
+  const w = window.open('', '_blank');
+  if (!w) { toast('Allow pop-ups to view the preview'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>1099-NEC Preview ${year}</title>
+    <style>
+      body{font-family:'Courier New',monospace;color:#111;max-width:640px;margin:30px auto;padding:0 20px;}
+      .box{border:2px solid #111;padding:16px;margin-bottom:14px;}
+      .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;}
+      .hd .t{font-size:22px;font-weight:700;}
+      .row{display:flex;gap:16px;margin-bottom:10px;}
+      .cell{flex:1;border:1px solid #999;padding:8px;}
+      .cell .lbl{font-size:9px;color:#666;text-transform:uppercase;}
+      .cell .val{font-size:14px;font-weight:700;margin-top:4px;}
+      .amount{font-size:20px;}
+      .disclaimer{background:#fffbe6;border:1px solid #f5e6a0;padding:10px;font-size:11px;color:#7a6500;}
+      @media print{button{display:none;}}
+    </style></head><body>
+    <div class="hd"><div class="t">Form 1099-NEC</div><div>Tax Year ${year}<br>Nonemployee Compensation</div></div>
+    <div class="row">
+      <div class="cell"><div class="lbl">Payer</div><div class="val">NotaryFinder (Print N' Parcel)</div></div>
+      <div class="cell"><div class="lbl">Recipient</div><div class="val">${name}</div></div>
+    </div>
+    <div class="row">
+      <div class="cell"><div class="lbl">Recipient TIN</div><div class="val">${last4}</div></div>
+      <div class="cell"><div class="lbl">Box 1 — Nonemployee compensation</div><div class="val amount">$${amount}</div></div>
+    </div>
+    <div class="disclaimer">Preview only — official 1099 will be mailed at tax season. Figures reflect platform earnings recorded to date and may not match final totals.</div>
+    <p><button onclick="window.print()">Print / Save PDF</button></p>
+    </body></html>`);
+  w.document.close();
 }
 
 /* ================================================================
