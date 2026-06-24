@@ -247,6 +247,15 @@ export async function fetchMyJobs(): Promise<Job[]> {
   return data ?? [];
 }
 
+/** Count bids per job id (one query). */
+export async function fetchBidCounts(jobIds: string[]): Promise<Record<string, number>> {
+  if (!jobIds.length) return {};
+  const { data } = await supabase.from('bids').select('job_id').in('job_id', jobIds);
+  const counts: Record<string, number> = {};
+  (data ?? []).forEach((b: any) => { counts[b.job_id] = (counts[b.job_id] || 0) + 1; });
+  return counts;
+}
+
 export async function placeBid(jobId: string, price: number, message: string) {
   const session = await getSession();
   if (!session) throw new Error('Not signed in');
