@@ -1358,6 +1358,8 @@
           <div class="hiw-desc">Pick your notary by price, rating, or distance.</div>
         </div>
       </div>
+
+      <div id="home-testimonials" style="margin-top:26px;"></div>
     </div>
 
     <div class="home-footer" style="flex-wrap:wrap;">
@@ -1910,6 +1912,30 @@
       <div class="modal-foot" style="display:flex;gap:8px;">
         <button class="btn btn-ghost" id="rev-skip" style="flex:1;text-align:center;">Skip</button>
         <button class="btn btn-primary" id="rev-submit" style="flex:2;" disabled>Submit Review</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       94: TESTIMONIAL MODAL — shown after a 5-star review
+       ============================================================ -->
+  <div class="overlay" id="testimonial-overlay">
+    <div class="modal" style="width:360px;max-width:360px;">
+      <div class="modal-head">
+        <div class="modal-head-info">
+          <div class="modal-title">Share the love ❤️</div>
+          <div class="modal-sub">Would you write a short testimonial we can feature?</div>
+        </div>
+        <button class="modal-close" onclick="closeTestimonialModal()">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field" style="margin-bottom:0;">
+          <textarea id="testimonial-text" class="field-textarea" placeholder="e.g. Fast, friendly, and saved me a trip across town…" style="min-height:80px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot" style="display:flex;gap:8px;">
+        <button class="btn btn-ghost" style="flex:1;" onclick="closeTestimonialModal()">No thanks</button>
+        <button class="btn btn-primary" style="flex:2;" onclick="submitTestimonial()">Submit testimonial</button>
       </div>
     </div>
   </div>
@@ -5038,6 +5064,10 @@ document.getElementById('rev-submit').addEventListener('click', async () => {
     closeReviewModal();
     toast('Review submitted — thank you!');
     renderMyJob();
+    // 94: a 5-star review unlocks the testimonial prompt.
+    if (_reviewState.rating === 5) {
+      openTestimonialPrompt(_reviewState.notaryId, _reviewState.notaryName);
+    }
   } catch (err) {
     const msg = (err?.message || '').toLowerCase();
     errEl.textContent = (msg.includes('unique') || msg.includes('duplicate'))
@@ -5132,6 +5162,7 @@ document.addEventListener('click', e => {
 function b7Init() {
   window.addEventListener('hashchange', b7Route);
   b7Route();
+  renderHomeTestimonials();
 }
 
 function b7Route() {
@@ -5144,6 +5175,62 @@ function b7Route() {
   } else if (h === '') {
     // no-op — normal in-app navigation drives goTo()
   }
+}
+
+/* ================================================================
+   94 — Customer testimonial submission
+   ================================================================ */
+let _testimonialState = { notaryId: null, notaryName: null };
+
+function openTestimonialPrompt(notaryId, notaryName) {
+  _testimonialState = { notaryId, notaryName };
+  document.getElementById('testimonial-text').value = '';
+  document.getElementById('testimonial-overlay').classList.add('open');
+}
+function closeTestimonialModal() {
+  document.getElementById('testimonial-overlay').classList.remove('open');
+}
+async function submitTestimonial() {
+  const text = document.getElementById('testimonial-text').value.trim();
+  if (!text) { toast('Write a few words first'); return; }
+  if (sb && sbUser) {
+    try {
+      await sb.from('public_testimonials').insert({
+        customer_id: sbUser.id,
+        notary_id:   _testimonialState.notaryId || null,
+        content:     text,
+        approved:    false
+      });
+    } catch (e) { console.warn('[testimonial] insert:', e); }
+  }
+  closeTestimonialModal();
+  toast('Thank you — we may feature this!');
+}
+
+async function renderHomeTestimonials() {
+  const el = document.getElementById('home-testimonials');
+  if (!el) return;
+  let items = [];
+  if (sb) {
+    try {
+      const { data } = await sb.from('public_testimonials')
+        .select('content, created_at, profiles:customer_id(full_name)')
+        .eq('approved', true)
+        .order('created_at', { ascending: false })
+        .limit(3);
+      items = (data || []).map(t => ({ content: t.content, name: t.profiles?.full_name || 'Verified customer' }));
+    } catch (e) { /* table may not exist yet */ }
+  }
+  if (items.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div class="section-label" style="text-align:center;">What customers say</div>
+    ${items.map(t => `
+      <div style="border:1px solid #eee;border-radius:10px;padding:14px;margin-bottom:10px;text-align:left;">
+        <div style="font-size:13px;color:#333;line-height:1.6;">"${escapeHTML(t.content)}"</div>
+        <div style="font-size:11px;color:#999;margin-top:6px;">— ${escapeHTML(t.name)}</div>
+      </div>
+    `).join('')}
+  `;
 }
 
 /* ================================================================
