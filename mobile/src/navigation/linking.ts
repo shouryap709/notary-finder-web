@@ -15,9 +15,11 @@ export const linking: LinkingOptions<RootStackParamList> = {
       JobDetail: 'job/:jobId',
       Notifications: 'notification/:id',
       Chat: 'chat/:jobId',
+      PostJob: 'post-job',
       Main: {
         screens: {
           Home: 'home',
+          Bids: 'bids',
           MyJobs: 'my-jobs',
           Messages: 'messages',
           Profile: 'profile',

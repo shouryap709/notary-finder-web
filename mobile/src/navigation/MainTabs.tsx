@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTheme } from '../ThemeContext';
 import { FONT } from '../theme';
 import { useRole } from '../RoleContext';
 import HeaderBell from '../components/HeaderBell';
+import { setupQuickActions } from '../lib/quickActions';
 
 import DashboardScreen from '../screens/DashboardScreen';
 import BidsScreen from '../screens/BidsScreen';
@@ -26,6 +27,9 @@ function icon(glyph: string) {
 export default function MainTabs() {
   const { colors } = useTheme();
   const { role } = useRole();
+
+  // 129: register role-appropriate home-screen quick actions.
+  useEffect(() => setupQuickActions(role), [role]);
 
   const screenOptions = {
     headerStyle: { backgroundColor: colors.bg },
