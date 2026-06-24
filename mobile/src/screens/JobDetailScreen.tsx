@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, Alert, Platform, Linking, TouchableOpacity } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, Alert, Platform, Linking, TouchableOpacity, LayoutAnimation, UIManager } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { launchCamera } from 'react-native-image-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -26,6 +27,28 @@ export default function JobDetailScreen({ navigation, route }: Props) {
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [bids, setBids] = useState<Bid[]>([]);
+  const [highlight, setHighlight] = useState(false);
+
+  // 117: live bid updates while the customer is viewing the job.
+  useFocusEffect(useCallback(() => {
+    if (role !== 'customer') return;
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true);
+    }
+    const ch = supabase
+      .channel('job:' + jobId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bids', filter: 'job_id=eq.' + jobId }, async () => {
+        LayoutAnimation.easeInEaseOut();
+        try { setBids(await fetchBidsForJob(jobId)); } catch {}
+        setHighlight(true);
+        setTimeout(() => setHighlight(false), 1500);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bids', filter: 'job_id=eq.' + jobId }, async () => {
+        try { setBids(await fetchBidsForJob(jobId)); } catch {}
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [jobId, role]));
 
   async function load() {
     const j = await fetchJob(jobId);
@@ -129,7 +152,7 @@ export default function JobDetailScreen({ navigation, route }: Props) {
             <Text style={styles.sectionLabel}>Bids ({bids.length})</Text>
             {bids.length === 0 && <Text style={styles.muted}>No bids yet — sit tight.</Text>}
             {bids.map((b, i) => (
-              <View key={b.id} style={[styles.bidCard, i === 0 && b.status !== 'lost' && styles.bidBest]}>
+              <View key={b.id} style={[styles.bidCard, i === 0 && b.status !== 'lost' && styles.bidBest, i === 0 && highlight && styles.bidNew]}>
                 <View style={styles.bidTop}>
                   <View style={styles.avatar}><Text style={styles.avatarText}>{(b.notary_name || 'N').split(' ').map(s => s[0]).slice(0, 2).join('')}</Text></View>
                   <View style={{ flex: 1 }}>
@@ -187,6 +210,7 @@ const makeStyles = (colors: any, radius: any) => StyleSheet.create({
   sectionLabel: { fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5, color: colors.muted, fontWeight: '700', marginBottom: 10, fontFamily: FONT },
   bidCard: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 14, marginBottom: 10, backgroundColor: colors.card },
   bidBest: { borderColor: colors.text },
+  bidNew: { borderColor: colors.accent, backgroundColor: colors.card },
   bidTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 12, fontWeight: '700', color: colors.text, fontFamily: FONT },
