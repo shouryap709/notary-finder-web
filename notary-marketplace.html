@@ -5363,6 +5363,40 @@ function b7Route() {
 }
 
 /* ================================================================
+   103 — In-app feedback widget
+   ================================================================ */
+let _feedbackScore = 0;
+function toggleFeedbackPanel() {
+  const p = document.getElementById('feedback-panel');
+  if (!p) return;
+  p.classList.toggle('open');
+}
+function setFeedbackScore(score) {
+  _feedbackScore = score;
+  document.querySelectorAll('#feedback-emojis .b7-emoji').forEach(b =>
+    b.classList.toggle('on', +b.dataset.score === score));
+}
+async function submitFeedback() {
+  if (!_feedbackScore) { toast('Pick a reaction first'); return; }
+  const comment = document.getElementById('feedback-comment').value.trim();
+  if (sb) {
+    try {
+      await sb.from('feedback_responses').insert({
+        user_id:  sbUser?.id || null,
+        score:    _feedbackScore,
+        comment:  comment || null,
+        page_url: window.location.href
+      });
+    } catch (e) { console.warn('[feedback] insert:', e); }
+  }
+  _feedbackScore = 0;
+  document.getElementById('feedback-comment').value = '';
+  document.querySelectorAll('#feedback-emojis .b7-emoji').forEach(b => b.classList.remove('on'));
+  toggleFeedbackPanel();
+  toast('Thanks for the feedback!');
+}
+
+/* ================================================================
    102 — Help center (FAQ + Videos)
    ================================================================ */
 function openHelp() { document.getElementById('help-overlay').classList.add('open'); }
