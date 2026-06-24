@@ -1378,6 +1378,8 @@
       <span class="sep">|</span>
       <a data-legal="privacy" href="#" target="_blank" rel="noopener">Privacy</a>
       <span class="sep">|</span>
+      <a href="#" onclick="event.preventDefault();openHelp()">Help &amp; FAQ</a>
+      <span class="sep">|</span>
       <span>Contact: <a href="mailto:hello@printnparcel.com">hello@printnparcel.com</a></span>
     </div>
   </div>
@@ -1920,6 +1922,55 @@
       <div class="modal-foot" style="display:flex;gap:8px;">
         <button class="btn btn-ghost" id="rev-skip" style="flex:1;text-align:center;">Skip</button>
         <button class="btn btn-primary" id="rev-submit" style="flex:2;" disabled>Submit Review</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       102: HELP CENTER MODAL (FAQ + Videos tabs)
+       ============================================================ -->
+  <div class="overlay" id="help-overlay">
+    <div class="modal" style="width:460px;max-width:460px;max-height:560px;">
+      <div class="modal-head">
+        <div class="modal-head-info">
+          <div class="modal-title">Help center</div>
+          <div class="modal-sub">Answers and quick walkthroughs.</div>
+        </div>
+        <button class="modal-close" onclick="closeHelp()">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-tabs">
+          <button class="help-tab on" data-help-tab="faq" onclick="switchHelpTab('faq')">FAQ</button>
+          <button class="help-tab" data-help-tab="videos" onclick="switchHelpTab('videos')">Videos</button>
+        </div>
+        <div id="help-faq">
+          <div class="b7-section"><strong>How does NotaryFinder work?</strong><div style="font-size:11px;color:#666;margin-top:4px;">Post your job, verified notaries near you bid, and you pick the best price, rating, or distance.</div></div>
+          <div class="b7-section"><strong>How much does it cost?</strong><div style="font-size:11px;color:#666;margin-top:4px;">You set a starting price; notaries compete below it. You only pay the bid you accept.</div></div>
+          <div class="b7-section"><strong>Are notaries verified?</strong><div style="font-size:11px;color:#666;margin-top:4px;">Yes — every notary uploads their commission and is reviewed before bidding.</div></div>
+          <div class="b7-section"><strong>What if I need it urgently?</strong><div style="font-size:11px;color:#666;margin-top:4px;">Use “Need a notary NOW” for priority placement within 2 hours.</div></div>
+        </div>
+        <div id="help-videos" style="display:none;">
+          <div class="video-grid">
+            <div class="video-card" onclick="openVideo('How NotaryFinder works')"><div class="video-thumb">▶</div><div class="vc-title">How NotaryFinder works (2 min)</div></div>
+            <div class="video-card" onclick="openVideo('Posting your first job')"><div class="video-thumb">▶</div><div class="vc-title">Posting your first job (90 sec)</div></div>
+            <div class="video-card" onclick="openVideo('Becoming a notary')"><div class="video-thumb">▶</div><div class="vc-title">Becoming a notary on our platform (3 min)</div></div>
+            <div class="video-card" onclick="openVideo('What to expect')"><div class="video-thumb">▶</div><div class="vc-title">What to expect at your appointment (2 min)</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 102: video player sub-modal -->
+  <div class="overlay" id="video-overlay">
+    <div class="modal" style="width:480px;max-width:480px;">
+      <div class="modal-head">
+        <div class="modal-head-info"><div class="modal-title" id="video-title">Video</div></div>
+        <button class="modal-close" onclick="closeVideo()">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <!-- TODO: embed the real branded video here later. Placeholder uses a Creative Commons clip. -->
+        <div id="video-embed"></div>
       </div>
     </div>
   </div>
@@ -5309,6 +5360,33 @@ function b7Route() {
   } else if (h === '') {
     // no-op — normal in-app navigation drives goTo()
   }
+}
+
+/* ================================================================
+   102 — Help center (FAQ + Videos)
+   ================================================================ */
+function openHelp() { document.getElementById('help-overlay').classList.add('open'); }
+function closeHelp() { document.getElementById('help-overlay').classList.remove('open'); }
+function switchHelpTab(tab) {
+  document.querySelectorAll('.help-tab').forEach(t => t.classList.toggle('on', t.dataset.helpTab === tab));
+  document.getElementById('help-faq').style.display    = tab === 'faq' ? 'block' : 'none';
+  document.getElementById('help-videos').style.display = tab === 'videos' ? 'block' : 'none';
+}
+function openVideo(title) {
+  document.getElementById('video-title').textContent = title;
+  // TODO: swap this Creative Commons placeholder for the real branded video.
+  document.getElementById('video-embed').innerHTML =
+    `<div style="position:relative;padding-bottom:56.25%;height:0;border-radius:8px;overflow:hidden;">
+       <iframe style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+         src="https://www.youtube.com/embed/aqz-KE-bpKQ" title="${escapeHTML(title)}"
+         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+         allowfullscreen></iframe>
+     </div>`;
+  document.getElementById('video-overlay').classList.add('open');
+}
+function closeVideo() {
+  document.getElementById('video-overlay').classList.remove('open');
+  document.getElementById('video-embed').innerHTML = '';  // stop playback
 }
 
 /* ================================================================
