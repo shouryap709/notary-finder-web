@@ -316,6 +316,88 @@ export async function fetchMyBids(): Promise<Array<Bid & { job?: Job }>> {
   }));
 }
 
+export type ChatMessage = {
+  id: string;
+  job_id: string;
+  sender_id: string;
+  recipient_id: string;
+  content: string;
+  read_at?: string | null;
+  created_at: string;
+};
+
+export type Thread = {
+  jobId: string;
+  otherId: string | null;
+  otherName: string;
+  last: string;
+  lastAt: string | null;
+  unread: number;
+};
+
+/** Build message threads (one per job) from the current user's messages. */
+export async function fetchThreads(): Promise<Thread[]> {
+  const session = await getSession();
+  if (!session) return [];
+  const me = session.user.id;
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id,job_id,sender_id,recipient_id,content,read_at,created_at')
+    .or(`sender_id.eq.${me},recipient_id.eq.${me}`)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  const byJob = new Map<string, Thread>();
+  (data ?? []).forEach((m: any) => {
+    const otherId = m.sender_id === me ? m.recipient_id : m.sender_id;
+    const cur = byJob.get(m.job_id) || { jobId: m.job_id, otherId, otherName: 'Conversation', last: '', lastAt: null, unread: 0 };
+    cur.last = m.content;
+    cur.lastAt = m.created_at;
+    cur.otherId = otherId;
+    if (m.recipient_id === me && !m.read_at) cur.unread += 1;
+    byJob.set(m.job_id, cur);
+  });
+  const threads = Array.from(byJob.values());
+  // Resolve display names in one query.
+  const ids = Array.from(new Set(threads.map(t => t.otherId).filter(Boolean))) as string[];
+  if (ids.length) {
+    const { data: profs } = await supabase.from('profiles').select('id,full_name,business_name').in('id', ids);
+    const nameById = new Map((profs ?? []).map((p: any) => [p.id, p.business_name || p.full_name || 'Conversation']));
+    threads.forEach(t => { if (t.otherId) t.otherName = nameById.get(t.otherId) || t.otherName; });
+  }
+  return threads.sort((a, b) => (b.lastAt || '').localeCompare(a.lastAt || ''));
+}
+
+export async function fetchMessages(jobId: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id,job_id,sender_id,recipient_id,content,read_at,created_at')
+    .eq('job_id', jobId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function sendMessage(jobId: string, recipientId: string, content: string) {
+  const session = await getSession();
+  if (!session) throw new Error('Not signed in');
+  const { error } = await supabase.from('messages').insert({
+    job_id: jobId, sender_id: session.user.id, recipient_id: recipientId, content,
+  });
+  if (error) throw error;
+}
+
+export async function markThreadRead(jobId: string) {
+  const session = await getSession();
+  if (!session) return;
+  await supabase.from('messages').update({ read_at: new Date().toISOString() })
+    .eq('job_id', jobId).eq('recipient_id', session.user.id).is('read_at', null);
+}
+
+export async function currentUserId(): Promise<string | null> {
+  const session = await getSession();
+  return session?.user.id ?? null;
+}
+
 export async function placeBid(jobId: string, price: number, message: string) {
   const session = await getSession();
   if (!session) throw new Error('Not signed in');
