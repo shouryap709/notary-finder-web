@@ -65,16 +65,29 @@ export async function signInNotary(email: string, password: string) {
   return data.user;
 }
 
-export async function signUpOrInNotary(email: string, password: string, name: string) {
+export async function signUpOrIn(email: string, password: string, name: string, role: 'notary' | 'customer' = 'notary') {
   const { data: up, error: upErr } = await supabase.auth.signUp({ email, password });
   if (!upErr && up.user) {
     if (!up.session) return { pendingVerification: true as const, email };
-    await supabase.from('profiles').upsert({ id: up.user.id, role: 'notary', full_name: name, email });
+    await supabase.from('profiles').upsert({ id: up.user.id, role, full_name: name, email });
     return { user: up.user };
   }
   const { data: inData, error: inErr } = await supabase.auth.signInWithPassword({ email, password });
   if (inErr) throw inErr;
   return { user: inData.user };
+}
+
+// Back-compat wrapper.
+export async function signUpOrInNotary(email: string, password: string, name: string) {
+  return signUpOrIn(email, password, name, 'notary');
+}
+
+/** Read the signed-in user's role from their profile (falls back to notary). */
+export async function fetchMyRole(): Promise<'notary' | 'customer'> {
+  const session = await getSession();
+  if (!session) return 'notary';
+  const { data } = await supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+  return data?.role === 'customer' ? 'customer' : 'notary';
 }
 
 export async function signOut() {
