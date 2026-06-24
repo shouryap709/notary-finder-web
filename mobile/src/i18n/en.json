@@ -49,6 +49,19 @@
     "flexible": "Flexible",
     "getDirections": "Get directions"
   },
+  "signature": {
+    "title": "Customer signature",
+    "captureBtn": "Capture customer signature",
+    "hint": "Sign above",
+    "clear": "Clear",
+    "save": "Save signature",
+    "saving": "Saving…",
+    "savedTitle": "Saved",
+    "savedBody": "Signature attached to this job.",
+    "failed": "Upload failed",
+    "empty": "No signature",
+    "emptyBody": "Please sign before saving."
+  },
   "bid": {
     "title": "Place a bid",
     "priceLabel": "Your bid (USD)",

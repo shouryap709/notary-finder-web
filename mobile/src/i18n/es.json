@@ -49,6 +49,19 @@
     "flexible": "Flexible",
     "getDirections": "Cómo llegar"
   },
+  "signature": {
+    "title": "Firma del cliente",
+    "captureBtn": "Capturar firma del cliente",
+    "hint": "Firma arriba",
+    "clear": "Borrar",
+    "save": "Guardar firma",
+    "saving": "Guardando…",
+    "savedTitle": "Guardado",
+    "savedBody": "Firma adjuntada a este trabajo.",
+    "failed": "Error al subir",
+    "empty": "Sin firma",
+    "emptyBody": "Por favor firma antes de guardar."
+  },
   "bid": {
     "title": "Hacer una oferta",
     "priceLabel": "Tu oferta (USD)",

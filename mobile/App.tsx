@@ -17,6 +17,7 @@ import JobDetailScreen from './src/screens/JobDetailScreen';
 import BidPlacementScreen from './src/screens/BidPlacementScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
+import SignatureScreen from './src/screens/SignatureScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -26,6 +27,7 @@ export type RootStackParamList = {
   BidPlacement: { jobId: string };
   Profile: undefined;
   Settings: undefined;
+  Signature: { jobId: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -55,6 +57,7 @@ function Navigation(): React.JSX.Element {
           <Stack.Screen name="BidPlacement" component={BidPlacementScreen} options={{ title: 'Place a bid' }} />
           <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+          <Stack.Screen name="Signature" component={SignatureScreen} options={{ title: 'Signature' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </>

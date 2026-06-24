@@ -50,6 +50,7 @@ export type Job = {
   suggested_price?: number;
   status?: string;
   proof_photo_path?: string | null;
+  signature_file_path?: string | null;
 };
 
 export async function getSession() {
@@ -145,6 +146,18 @@ export async function uploadProofPhoto(jobId: string, base64: string, ext: strin
   const { error: upErr } = await supabase.storage.from('job-documents').upload(path, bytes, { contentType, upsert: true });
   if (upErr) throw upErr;
   const { error } = await supabase.from('jobs').update({ proof_photo_path: path }).eq('id', jobId);
+  if (error) throw error;
+  return path;
+}
+
+/** Upload a captured signature (base64 PNG) and record its path on the job. */
+export async function uploadSignature(jobId: string, base64Png: string) {
+  const clean = base64Png.replace(/^data:image\/\w+;base64,/, '');
+  const path = `${jobId}/signature.png`;
+  const bytes = base64ToBytes(clean);
+  const { error: upErr } = await supabase.storage.from('job-documents').upload(path, bytes, { contentType: 'image/png', upsert: true });
+  if (upErr) throw upErr;
+  const { error } = await supabase.from('jobs').update({ signature_file_path: path }).eq('id', jobId);
   if (error) throw error;
   return path;
 }

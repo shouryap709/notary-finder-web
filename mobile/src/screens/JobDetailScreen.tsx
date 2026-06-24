@@ -116,6 +116,9 @@ export default function JobDetailScreen({ navigation, route }: Props) {
         {job.status === 'completed' && (
           <Button title={uploading ? t('job.uploading') : proofUrl ? t('job.replaceProof') : t('job.addProof')} variant="secondary" disabled={uploading} onPress={addProofPhoto} style={{ marginTop: 16 }} />
         )}
+        {job.status === 'completed' && (
+          <Button title={t('signature.captureBtn')} variant="secondary" onPress={() => navigation.navigate('Signature', { jobId: job.id })} style={{ marginTop: 12 }} />
+        )}
       </ScrollView>
       <View style={styles.footer}>
         <Button title={t('job.placeBid')} onPress={() => navigation.navigate('BidPlacement', { jobId: job.id })} />
