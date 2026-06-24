@@ -12,7 +12,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { RoleProvider } from './src/RoleContext';
+import { NotifProvider } from './src/NotifContext';
 import MainTabs from './src/navigation/MainTabs';
+import NotificationsScreen from './src/screens/NotificationsScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import ServicesChecklistScreen from './src/screens/ServicesChecklistScreen';
 import JobDetailScreen from './src/screens/JobDetailScreen';
@@ -38,6 +40,7 @@ export type RootStackParamList = {
   PostJob: undefined;
   Earnings: undefined;
   Chat: { jobId: string; otherId: string | null; otherName: string };
+  Notifications: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -72,6 +75,7 @@ function Navigation(): React.JSX.Element {
           <Stack.Screen name="PostJob" component={PostJobScreen} options={{ title: 'Post a job' }} />
           <Stack.Screen name="Earnings" component={EarningsScreen} options={{ title: 'Earnings' }} />
           <Stack.Screen name="Chat" component={ChatScreen} options={{ title: 'Chat' }} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </>
@@ -97,8 +101,10 @@ export default function App(): React.JSX.Element {
     <SafeAreaProvider>
       <ThemeProvider>
         <RoleProvider>
-          <Navigation />
-          {booting && <Splash />}
+          <NotifProvider>
+            <Navigation />
+            {booting && <Splash />}
+          </NotifProvider>
         </RoleProvider>
       </ThemeProvider>
     </SafeAreaProvider>

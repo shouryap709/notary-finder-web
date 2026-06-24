@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTheme } from '../ThemeContext';
 import { FONT } from '../theme';
 import { useRole } from '../RoleContext';
+import HeaderBell from '../components/HeaderBell';
 
 import DashboardScreen from '../screens/DashboardScreen';
 import BidsScreen from '../screens/BidsScreen';
@@ -31,6 +32,7 @@ export default function MainTabs() {
     headerTitleStyle: { fontWeight: '600' as const, fontFamily: FONT },
     headerTintColor: colors.text,
     headerShadowVisible: false,
+    headerRight: () => <HeaderBell />,
     tabBarActiveTintColor: colors.text,
     tabBarInactiveTintColor: colors.muted,
     tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line },

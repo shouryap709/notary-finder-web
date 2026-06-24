@@ -398,6 +398,51 @@ export async function currentUserId(): Promise<string | null> {
   return session?.user.id ?? null;
 }
 
+export type Notification = {
+  id: string;
+  user_id: string;
+  type?: string;
+  title: string;
+  body?: string | null;
+  link_target?: string | null;
+  is_read?: boolean;
+  created_at: string;
+};
+
+export async function fetchNotifications(): Promise<Notification[]> {
+  const session = await getSession();
+  if (!session) return [];
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('id,user_id,type,title,body,link_target,is_read,created_at')
+    .eq('user_id', session.user.id)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function unreadNotifCount(): Promise<number> {
+  const session = await getSession();
+  if (!session) return 0;
+  const { count } = await supabase
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', session.user.id)
+    .eq('is_read', false);
+  return count ?? 0;
+}
+
+export async function markNotifRead(id: string) {
+  await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+}
+
+export async function markAllNotifRead() {
+  const session = await getSession();
+  if (!session) return;
+  await supabase.from('notifications').update({ is_read: true }).eq('user_id', session.user.id).eq('is_read', false);
+}
+
 export async function placeBid(jobId: string, price: number, message: string) {
   const session = await getSession();
   if (!session) throw new Error('Not signed in');
