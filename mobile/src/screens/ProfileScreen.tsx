@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Alert, Platform, PermissionsAndroid } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+// Lazily required so the bundle still runs before the native module is linked.
+let Geolocation: any = null;
+try { Geolocation = require('@react-native-community/geolocation').default; } catch {}
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { RootStackParamList } from '../../App';
@@ -45,13 +49,42 @@ export default function ProfileScreen({ navigation }: Props) {
     setServices(prev => (prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]));
   }
 
-  function useCurrentLocation() {
-    const geo = (global as any).navigator?.geolocation;
+  const [locating, setLocating] = useState(false);
+
+  async function reverseGeocode(la: number, ln: number) {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${ln}`, { headers: { 'Accept-Language': 'en' } });
+      const data = await res.json();
+      return data?.display_name as string | undefined;
+    } catch { return undefined; }
+  }
+
+  async function useCurrentLocation() {
+    const geo = Geolocation || (global as any).navigator?.geolocation;
     if (!geo) { Alert.alert('Location unavailable', 'Enter your address manually.'); return; }
+    // Android needs an explicit runtime permission request.
+    if (Platform.OS === 'android') {
+      try {
+        const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) { Alert.alert('Permission denied', 'Location permission is required.'); return; }
+      } catch { /* fall through */ }
+    } else {
+      geo.requestAuthorization?.();
+    }
+    setLocating(true);
     geo.getCurrentPosition(
-      (pos: any) => { setLat(pos.coords.latitude); setLng(pos.coords.longitude); Alert.alert('Location set', 'Using your current location.'); },
-      () => Alert.alert('Location error', 'Could not get your location.'),
-      { enableHighAccuracy: false, timeout: 10000 },
+      async (pos: any) => {
+        const la = pos.coords.latitude, ln = pos.coords.longitude;
+        setLat(la); setLng(ln);
+        const addr = await reverseGeocode(la, ln);
+        if (addr) setAddress(addr);
+        // Persist the resolved location immediately.
+        updateMyProfile({ home_lat: la, home_lng: ln, home_address: addr || address }).catch(() => {});
+        setLocating(false);
+        Alert.alert('Location set', addr || 'Using your current location.');
+      },
+      () => { setLocating(false); Alert.alert('Location error', 'Could not get your location.'); },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 },
     );
   }
 
@@ -108,8 +141,8 @@ export default function ProfileScreen({ navigation }: Props) {
         <View style={styles.field}>
           <Text style={styles.label}>{t('profile.homeAddress')}</Text>
           <TextInput style={styles.input} value={address} onChangeText={setAddress} placeholder="123 Main St, San Jose, CA" placeholderTextColor={colors.muted} />
-          <TouchableOpacity style={styles.locBtn} onPress={useCurrentLocation}>
-            <Text style={styles.locBtnText}>📍 {t('profile.useLocation')}{lat != null ? ` (${lat.toFixed(3)}, ${lng?.toFixed(3)})` : ''}</Text>
+          <TouchableOpacity style={styles.locBtn} onPress={useCurrentLocation} disabled={locating}>
+            <Text style={styles.locBtnText}>📍 {locating ? 'Locating…' : t('profile.useLocation')}{!locating && lat != null ? ` (${lat.toFixed(3)}, ${lng?.toFixed(3)})` : ''}</Text>
           </TouchableOpacity>
         </View>
 
