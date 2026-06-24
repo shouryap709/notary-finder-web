@@ -163,6 +163,18 @@ export async function uploadSignature(jobId: string, base64Png: string) {
   return path;
 }
 
+/** Submit in-app feedback (feature 110) into the shared feedback_responses table. */
+export async function submitAppFeedback(score: number, comment: string) {
+  const session = await getSession();
+  const { error } = await supabase.from('feedback_responses').insert({
+    user_id: session?.user.id ?? null,
+    score,
+    comment: comment || null,
+    page_url: 'mobile-app',
+  });
+  if (error) throw error;
+}
+
 export async function placeBid(jobId: string, price: number, message: string) {
   const session = await getSession();
   if (!session) throw new Error('Not signed in');

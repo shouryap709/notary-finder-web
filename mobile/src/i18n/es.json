@@ -49,6 +49,15 @@
     "flexible": "Flexible",
     "getDirections": "Cómo llegar"
   },
+  "feedback": {
+    "title": "Enviar comentarios",
+    "rate": "¿Cómo calificarías la app?",
+    "comment": "Cuéntanos más (opcional)",
+    "submit": "Enviar comentarios",
+    "submitting": "Enviando…",
+    "thanks": "¡Gracias por tus comentarios!",
+    "pickRating": "Por favor elige una calificación primero."
+  },
   "signature": {
     "title": "Firma del cliente",
     "captureBtn": "Capturar firma del cliente",

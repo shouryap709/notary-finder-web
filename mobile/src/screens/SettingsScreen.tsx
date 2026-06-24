@@ -90,6 +90,7 @@ export default function SettingsScreen({ navigation }: Props) {
         <Row label={t('settings.privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Row label={t('settings.help')} onPress={() => Linking.openURL(FAQ_URL)} />
         <Row label={t('settings.version')} value={pkg.version} />
+        <Row label={t('settings.sendFeedback')} onPress={() => navigation.navigate('Feedback')} />
 
         <TouchableOpacity style={styles.signOut} onPress={handleSignOut}>
           <Text style={styles.signOutText}>{t('settings.signOut')}</Text>

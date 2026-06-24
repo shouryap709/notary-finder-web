@@ -49,6 +49,15 @@
     "flexible": "Flexible",
     "getDirections": "Get directions"
   },
+  "feedback": {
+    "title": "Send feedback",
+    "rate": "How would you rate the app?",
+    "comment": "Tell us more (optional)",
+    "submit": "Submit feedback",
+    "submitting": "Submitting…",
+    "thanks": "Thanks for the feedback!",
+    "pickRating": "Please pick a rating first."
+  },
   "signature": {
     "title": "Customer signature",
     "captureBtn": "Capture customer signature",
