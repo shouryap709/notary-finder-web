@@ -9,7 +9,9 @@ import { RootStackParamList } from '../../App';
 import Button from '../components/Button';
 import { FONT } from '../theme';
 import { useTheme } from '../ThemeContext';
-import { fetchJob, Job, supabase, uploadProofPhoto } from '../lib/supabase';
+import { fetchJob, Job, supabase, uploadProofPhoto, fetchBidsForJob, acceptBidCustomer, Bid } from '../lib/supabase';
+import { useRole } from '../RoleContext';
+import { hapticLight, hapticHeavy } from '../lib/haptics';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'JobDetail'>;
 
@@ -18,10 +20,12 @@ export default function JobDetailScreen({ navigation, route }: Props) {
   const { colors, radius } = useTheme();
   const styles = useMemo(() => makeStyles(colors, radius), [colors, radius]);
   const { jobId } = route.params;
+  const { role } = useRole();
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(true);
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [bids, setBids] = useState<Bid[]>([]);
 
   async function load() {
     const j = await fetchJob(jobId);
@@ -31,8 +35,21 @@ export default function JobDetailScreen({ navigation, route }: Props) {
       const { data } = await supabase.storage.from('job-documents').createSignedUrl(j.proof_photo_path, 120);
       if (data?.signedUrl) setProofUrl(data.signedUrl);
     }
+    if (role === 'customer') {
+      try { setBids(await fetchBidsForJob(jobId)); } catch {}
+    }
   }
   useEffect(() => { load(); }, [jobId]);
+
+  function confirmAccept(bid: Bid) {
+    Alert.alert('Accept bid', `Accept ${bid.notary_name}'s $${bid.price} bid?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Accept', onPress: async () => {
+        try { await acceptBidCustomer(jobId, bid.id); hapticLight(); load(); }
+        catch (e: any) { hapticHeavy(); Alert.alert('Failed', e?.message || t('auth.tryAgain')); }
+      } },
+    ]);
+  }
 
   async function addProofPhoto() {
     const result = await launchCamera({ mediaType: 'photo', includeBase64: true, quality: 0.7 });
@@ -107,6 +124,30 @@ export default function JobDetailScreen({ navigation, route }: Props) {
             </TouchableOpacity>
           </>
         )}
+        {role === 'customer' && (
+          <View style={{ marginTop: 18 }}>
+            <Text style={styles.sectionLabel}>Bids ({bids.length})</Text>
+            {bids.length === 0 && <Text style={styles.muted}>No bids yet — sit tight.</Text>}
+            {bids.map((b, i) => (
+              <View key={b.id} style={[styles.bidCard, i === 0 && b.status !== 'lost' && styles.bidBest]}>
+                <View style={styles.bidTop}>
+                  <View style={styles.avatar}><Text style={styles.avatarText}>{(b.notary_name || 'N').split(' ').map(s => s[0]).slice(0, 2).join('')}</Text></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.bidName}>{b.notary_name}</Text>
+                    <Text style={styles.muted}>★ {Number(b.notary_rating).toFixed(1)} · {b.notary_reviews} reviews</Text>
+                  </View>
+                  <Text style={styles.bidPrice}>${b.price}</Text>
+                </View>
+                {!!b.message && <Text style={styles.bidMsg}>"{b.message}"</Text>}
+                {b.status === 'accepted'
+                  ? <Text style={styles.acceptedTag}>Accepted</Text>
+                  : job.status === 'open'
+                    ? <TouchableOpacity style={styles.acceptBtn} onPress={() => confirmAccept(b)}><Text style={styles.acceptText}>Accept</Text></TouchableOpacity>
+                    : null}
+              </View>
+            ))}
+          </View>
+        )}
         {proofUrl && (
           <>
             <Text style={[styles.label, { marginTop: 16 }]}>{t('job.proofPhoto')}</Text>
@@ -120,9 +161,11 @@ export default function JobDetailScreen({ navigation, route }: Props) {
           <Button title={t('signature.captureBtn')} variant="secondary" onPress={() => navigation.navigate('Signature', { jobId: job.id })} style={{ marginTop: 12 }} />
         )}
       </ScrollView>
-      <View style={styles.footer}>
-        <Button title={t('job.placeBid')} onPress={() => navigation.navigate('BidPlacement', { jobId: job.id })} />
-      </View>
+      {role === 'notary' && (
+        <View style={styles.footer}>
+          <Button title={t('job.placeBid')} onPress={() => navigation.navigate('BidPlacement', { jobId: job.id })} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -141,4 +184,16 @@ const makeStyles = (colors: any, radius: any) => StyleSheet.create({
   directionsBtn: { marginTop: 10, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingVertical: 11, alignItems: 'center' },
   directionsText: { color: colors.text, fontSize: 13, fontWeight: '600', fontFamily: FONT },
   footer: { padding: 18, borderTopWidth: 1, borderTopColor: colors.line },
+  sectionLabel: { fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.5, color: colors.muted, fontWeight: '700', marginBottom: 10, fontFamily: FONT },
+  bidCard: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 14, marginBottom: 10, backgroundColor: colors.card },
+  bidBest: { borderColor: colors.text },
+  bidTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 12, fontWeight: '700', color: colors.text, fontFamily: FONT },
+  bidName: { fontSize: 14, fontWeight: '600', color: colors.text, fontFamily: FONT },
+  bidPrice: { fontSize: 16, fontWeight: '700', color: colors.text, fontFamily: FONT },
+  bidMsg: { fontSize: 12, color: colors.muted, marginTop: 8, fontStyle: 'italic', fontFamily: FONT },
+  acceptBtn: { marginTop: 10, backgroundColor: colors.primary, borderRadius: radius.sm, paddingVertical: 9, alignItems: 'center' },
+  acceptText: { color: colors.primaryText, fontSize: 13, fontWeight: '600', fontFamily: FONT },
+  acceptedTag: { marginTop: 10, color: colors.accent, fontSize: 12, fontWeight: '600', fontFamily: FONT },
 });

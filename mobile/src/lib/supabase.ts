@@ -256,6 +256,66 @@ export async function fetchBidCounts(jobIds: string[]): Promise<Record<string, n
   return counts;
 }
 
+export type Bid = {
+  id: string;
+  job_id: string;
+  notary_id: string;
+  price: number;
+  message?: string | null;
+  status?: string;
+  created_at?: string;
+  notary_name?: string;
+  notary_rating?: number;
+  notary_reviews?: number;
+};
+
+/** All bids on a job, joined with notary profile, cheapest first. */
+export async function fetchBidsForJob(jobId: string): Promise<Bid[]> {
+  const { data, error } = await supabase
+    .from('bids')
+    .select('id,job_id,notary_id,price,message,status,created_at, profiles:notary_id(full_name,rating,reviews_count)')
+    .eq('job_id', jobId)
+    .order('price', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((b: any) => ({
+    id: b.id, job_id: b.job_id, notary_id: b.notary_id, price: b.price,
+    message: b.message, status: b.status, created_at: b.created_at,
+    notary_name: b.profiles?.full_name || 'Notary',
+    notary_rating: b.profiles?.rating ?? 5.0,
+    notary_reviews: b.profiles?.reviews_count ?? 0,
+  }));
+}
+
+/** Customer accepts a bid: mark it accepted, others lost, link on the job. */
+export async function acceptBidCustomer(jobId: string, bidId: string) {
+  await supabase.from('jobs').update({ status: 'accepted', accepted_bid_id: bidId }).eq('id', jobId);
+  await supabase.from('bids').update({ status: 'accepted' }).eq('id', bidId);
+  await supabase.from('bids').update({ status: 'lost' }).eq('job_id', jobId).neq('id', bidId);
+}
+
+/** Notary withdraws their pending bid. */
+export async function withdrawBid(bidId: string) {
+  const { error } = await supabase.from('bids').update({ status: 'cancelled' }).eq('id', bidId);
+  if (error) throw error;
+}
+
+/** The current notary's bids, joined with the job summary. */
+export async function fetchMyBids(): Promise<Array<Bid & { job?: Job }>> {
+  const session = await getSession();
+  if (!session) return [];
+  const { data, error } = await supabase
+    .from('bids')
+    .select('id,job_id,notary_id,price,message,status,created_at, jobs:job_id(id,service_type,services,location_address,date_time,status,starting_price,accepted_bid_id)')
+    .eq('notary_id', session.user.id)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((b: any) => ({
+    id: b.id, job_id: b.job_id, notary_id: b.notary_id, price: b.price,
+    message: b.message, status: b.status, created_at: b.created_at,
+    job: b.jobs || undefined,
+  }));
+}
+
 export async function placeBid(jobId: string, price: number, message: string) {
   const session = await getSession();
   if (!session) throw new Error('Not signed in');
