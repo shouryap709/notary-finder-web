@@ -2,10 +2,11 @@
  * NotaryFinder mobile app — navigation root.
  * @format
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadHapticsPref } from './src/lib/haptics';
+import Splash from './src/components/Splash';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -69,12 +70,26 @@ function Navigation(): React.JSX.Element {
 }
 
 export default function App(): React.JSX.Element {
-  useEffect(() => { loadHapticsPref(); }, []);
+  const [booting, setBooting] = useState(true);
+
+  useEffect(() => {
+    loadHapticsPref();
+    // Hide the native splash (no-op if the module isn't linked yet).
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      require('react-native-splash-screen').default?.hide?.();
+    } catch {}
+    // Dismiss the JS splash once the bundle has loaded the first frame.
+    const t = setTimeout(() => setBooting(false), 350);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>
         <RoleProvider>
           <Navigation />
+          {booting && <Splash />}
         </RoleProvider>
       </ThemeProvider>
     </SafeAreaProvider>
