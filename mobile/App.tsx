@@ -16,6 +16,7 @@ import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { RoleProvider } from './src/RoleContext';
 import { NotifProvider } from './src/NotifContext';
 import MainTabs from './src/navigation/MainTabs';
+import { linking } from './src/navigation/linking';
 import NotificationsScreen from './src/screens/NotificationsScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import ServicesChecklistScreen from './src/screens/ServicesChecklistScreen';
@@ -55,7 +56,7 @@ function Navigation(): React.JSX.Element {
   return (
     <>
       <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.bg} />
-      <NavigationContainer theme={navTheme}>
+      <NavigationContainer theme={navTheme} linking={linking}>
         <Stack.Navigator
           initialRouteName="Auth"
           screenOptions={{
