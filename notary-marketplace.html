@@ -1196,6 +1196,102 @@
   }
 </style>
 
+<!-- ================================================================
+     BATCH7 styles — features 91-104 (web)
+     ================================================================ -->
+<style id="batch7-style">
+  /* ---- 91 Printable receipt ---- */
+  #receipt-page { background:#fff; padding-top:0; }
+  .receipt-shell { max-width:520px; margin:0 auto; padding:28px 22px 40px; font-size:12px; color:#111; }
+  .receipt-brand { display:flex; align-items:baseline; justify-content:space-between; border-bottom:2px solid #111; padding-bottom:12px; margin-bottom:18px; }
+  .receipt-brand .logo { font-size:18px; font-weight:700; }
+  .receipt-brand .logo em { font-style:normal; color:#888; }
+  .receipt-title { font-size:13px; font-weight:600; letter-spacing:.4px; text-transform:uppercase; color:#666; }
+  .receipt-rows { width:100%; border-collapse:collapse; }
+  .receipt-rows td { padding:7px 0; border-bottom:1px solid #eee; vertical-align:top; }
+  .receipt-rows td.lbl { color:#888; width:42%; }
+  .receipt-rows td.val { text-align:right; font-weight:500; }
+  .receipt-total td { border-top:2px solid #111; border-bottom:none; font-size:14px; font-weight:700; padding-top:10px; }
+  .receipt-foot { margin-top:26px; padding-top:12px; border-top:1px solid #eee; color:#999; font-size:10px; line-height:1.7; text-align:center; }
+  .receipt-actions { max-width:520px; margin:0 auto 8px; padding:14px 22px 0; display:flex; gap:8px; }
+
+  /* ---- 92 Win-rate chart ---- */
+  .wr-wrap { margin-top:16px; }
+  .wr-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:11px; }
+  .wr-name { width:104px; color:#444; flex-shrink:0; }
+  .wr-bar-track { flex:1; height:14px; background:#f0f0f0; border-radius:7px; overflow:hidden; }
+  .wr-bar-fill { height:100%; background:#111; border-radius:7px; transition:width .4s; }
+  .wr-pct { width:64px; text-align:right; color:#888; flex-shrink:0; }
+  .wr-insight { margin-top:12px; padding:10px 12px; background:#f7f7f7; border-radius:8px; font-size:11px; color:#444; line-height:1.6; }
+
+  /* ---- 95 Activity feed ---- */
+  .activity-panel { margin-top:24px; max-width:420px; margin-left:auto; margin-right:auto; text-align:left; }
+  .activity-head { font-size:11px; font-weight:600; color:#888; letter-spacing:.3px; text-transform:uppercase; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+  .activity-dot { width:6px; height:6px; border-radius:50%; background:#22c55e; animation:pulse 1.8s infinite; }
+  .activity-item { font-size:12px; color:#555; padding:7px 0; border-bottom:1px solid #f0f0f0; display:flex; gap:8px; align-items:flex-start; }
+  .activity-item .ai-ico { flex-shrink:0; }
+  .activity-item .ai-time { color:#bbb; font-size:10px; margin-left:auto; white-space:nowrap; }
+
+  /* ---- 98 Quick-bid chips ---- */
+  .qbid-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .qbid-chip { font-size:11px; padding:6px 10px; border:1px solid #ddd; border-radius:16px; background:#fff; cursor:pointer; transition:all .12s; }
+  .qbid-chip:hover { border-color:#111; }
+  .qbid-chip.on { background:#111; color:#fff; border-color:#111; }
+
+  /* ---- 100 Job preview ---- */
+  .preview-banner { background:#fffbe6; border:1px solid #f5e6a0; border-radius:8px; padding:10px 12px; font-size:11px; color:#7a6500; margin-bottom:14px; }
+
+  /* ---- generic batch7 banners ---- */
+  .b7-banner { border-radius:8px; padding:10px 12px; font-size:11px; line-height:1.5; margin-bottom:12px; }
+  .b7-banner.yellow { background:#fffbe6; border:1px solid #f5e6a0; color:#7a6500; }
+  .b7-banner.red { background:#fdecec; border:1px solid #f5b5b5; color:#a01919; }
+
+  /* ---- 103 feedback widget + 91 actions ---- */
+  .b7-fab { position:absolute; z-index:90; width:46px; height:46px; border-radius:50%; border:none; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.18); font-size:18px; display:flex; align-items:center; justify-content:center; }
+  .b7-fab.feedback { left:16px; bottom:16px; background:#111; color:#fff; }
+  .b7-panel { position:absolute; z-index:91; background:#fff; border:1px solid #e5e5e5; border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,.16); padding:16px; width:260px; display:none; }
+  .b7-panel.open { display:block; }
+  .b7-panel.feedback { left:16px; bottom:72px; }
+  .b7-emoji-row { display:flex; justify-content:space-between; margin:10px 0; }
+  .b7-emoji { font-size:22px; cursor:pointer; opacity:.5; transition:all .12s; background:none; border:none; }
+  .b7-emoji:hover, .b7-emoji.on { opacity:1; transform:scale(1.2); }
+  .b7-panel textarea { width:100%; border:1px solid #ddd; border-radius:8px; padding:8px; font-size:11px; font-family:inherit; resize:vertical; min-height:54px; box-sizing:border-box; }
+  .b7-panel h4 { margin:0 0 4px; font-size:13px; }
+  .b7-close { position:absolute; top:8px; right:10px; border:none; background:none; cursor:pointer; color:#999; font-size:16px; }
+
+  /* ---- 102 video cards ---- */
+  .video-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .video-card { border:1px solid #eee; border-radius:10px; overflow:hidden; cursor:pointer; transition:box-shadow .14s; }
+  .video-card:hover { box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  .video-thumb { background:#e9e9e9; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; font-size:28px; color:#bbb; }
+  .video-card .vc-title { padding:8px 10px; font-size:11px; font-weight:500; }
+  .help-tabs { display:flex; gap:4px; margin-bottom:14px; border-bottom:1px solid #eee; }
+  .help-tab { padding:8px 12px; font-size:12px; border:none; background:none; cursor:pointer; color:#888; border-bottom:2px solid transparent; }
+  .help-tab.on { color:#111; border-bottom-color:#111; }
+
+  /* ---- city pages ---- */
+  .city-shell { max-width:560px; margin:0 auto; padding:20px; }
+  .city-notary-card { border:1px solid #eee; border-radius:10px; padding:14px; margin-bottom:10px; display:flex; gap:12px; align-items:center; }
+
+  /* ---- wallet / w9 sections ---- */
+  .b7-section { border:1px solid #eee; border-radius:10px; padding:14px; margin-bottom:14px; }
+  .b7-section h4 { margin:0 0 10px; font-size:12px; font-weight:600; }
+  .b7-table { width:100%; border-collapse:collapse; font-size:11px; }
+  .b7-table td, .b7-table th { padding:6px 4px; border-bottom:1px solid #f0f0f0; text-align:left; }
+
+  /* ---- 101 express checkout ---- */
+  .express-cta { width:100%; margin-top:10px; background:linear-gradient(135deg,#ff4d4d,#d32f2f); color:#fff; border:none; border-radius:10px; padding:14px; font-size:14px; font-weight:600; cursor:pointer; }
+
+  @media print {
+    body * { visibility:hidden !important; }
+    #receipt-page, #receipt-page * { visibility:visible !important; }
+    #receipt-page { position:fixed !important; inset:0 !important; opacity:1 !important; transform:none !important; overflow:visible !important; height:auto !important; }
+    .no-print { display:none !important; }
+    .scene, .laptop-lid, .laptop-base, .screen { all:unset !important; }
+    #receipt-page .receipt-shell { max-width:none; }
+  }
+</style>
+
 <!-- Supabase JS (CDN) — used for auth + Postgres data layer -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- Leaflet (CDN) — customer location picker map -->
@@ -1895,6 +1991,48 @@
   <div class="nav-drawer-backdrop" id="nav-drawer-backdrop" onclick="closeNavDrawer()"></div>
   <div class="nav-drawer" id="nav-drawer">
     <div id="nav-drawer-links"></div>
+  </div>
+
+  <!-- ============================================================
+       BATCH7 — feature containers (91-104)
+       ============================================================ -->
+
+  <!-- 91: Printable receipt page -->
+  <div class="page" id="receipt-page">
+    <div class="receipt-actions no-print">
+      <button class="btn btn-primary btn-sm" onclick="window.print()">Print / Save PDF</button>
+      <button class="btn btn-ghost btn-sm" onclick="closeReceipt()">Back</button>
+    </div>
+    <div class="receipt-shell" id="receipt-shell"></div>
+  </div>
+
+  <!-- 93: City notaries page -->
+  <div class="page" id="city-page">
+    <div class="header">
+      <button class="menu-btn" onclick="toggleNavDrawer()"><span></span><span></span><span></span></button>
+      <div class="logo" onclick="goTo('home')">Notary<em>Finder</em></div>
+      <nav class="nav" data-mode-nav="customer">
+        <button class="nav-btn" onclick="goTo('home')">Home</button>
+        <button class="nav-btn" onclick="goTo('post-job')">Post a Job</button>
+      </nav>
+    </div>
+    <div class="city-shell" id="city-shell"></div>
+  </div>
+
+  <!-- 103: Feedback widget -->
+  <button class="b7-fab feedback no-print" id="feedback-fab" onclick="toggleFeedbackPanel()" title="Send feedback">&#128172;</button>
+  <div class="b7-panel feedback no-print" id="feedback-panel">
+    <button class="b7-close" onclick="toggleFeedbackPanel()">&times;</button>
+    <h4>How are we doing?</h4>
+    <div class="b7-emoji-row" id="feedback-emojis">
+      <button class="b7-emoji" data-score="1" onclick="setFeedbackScore(1)">&#128545;</button>
+      <button class="b7-emoji" data-score="2" onclick="setFeedbackScore(2)">&#128533;</button>
+      <button class="b7-emoji" data-score="3" onclick="setFeedbackScore(3)">&#128528;</button>
+      <button class="b7-emoji" data-score="4" onclick="setFeedbackScore(4)">&#128578;</button>
+      <button class="b7-emoji" data-score="5" onclick="setFeedbackScore(5)">&#128525;</button>
+    </div>
+    <textarea id="feedback-comment" placeholder="Anything you'd like to share? (optional)"></textarea>
+    <button class="btn btn-primary btn-sm" style="width:100%;margin-top:8px;" onclick="submitFeedback()">Send feedback</button>
   </div>
 
 </div>
@@ -2881,6 +3019,9 @@ function renderConfirmedCard(bid, job) {
       <div class="confirmed-actions">
         ${job.status === 'accepted'
           ? `<button class="btn btn-ghost btn-sm" onclick="sbCompleteJob('${job.id}')">Mark as completed</button>`
+          : ''}
+        ${job.status === 'completed'
+          ? `<button class="btn btn-ghost btn-sm" onclick="openReceipt('${job.id}')">Print receipt</button>`
           : ''}
         <button class="btn btn-primary btn-sm" onclick="toast('Calling ${bid.notaryName}…')">Call notary</button>
         <button class="btn btn-secondary btn-sm" onclick="toast('Message sent')">Message</button>
@@ -4956,6 +5097,7 @@ document.addEventListener('click', e => {
     btn.classList.toggle('on', btn.dataset.mode === 'customer');
   });
   goTo('home');
+  b7Init();
 
   // Hydrate from Supabase in the background — doesn't block the UI.
   // On success, re-render whatever page is currently active.
@@ -4968,6 +5110,81 @@ document.addEventListener('click', e => {
     }).catch(err => console.warn('[Supabase] background hydrate error:', err));
   }
 })();
+
+/* ================================================================
+   ████  BATCH7 FEATURES (91-104)  ████
+   Additive module — hash router + per-feature helpers.
+   ================================================================ */
+
+/* ---- Hash router: handles #/job/:id/receipt and #/notaries/:city ---- */
+function b7Init() {
+  window.addEventListener('hashchange', b7Route);
+  b7Route();
+}
+
+function b7Route() {
+  const h = (window.location.hash || '').replace(/^#/, '');
+  let m;
+  if ((m = h.match(/^\/job\/([^/]+)\/receipt$/))) {
+    renderReceipt(decodeURIComponent(m[1]));
+  } else if ((m = h.match(/^\/notaries\/([^/]+)$/))) {
+    renderCityPage(decodeURIComponent(m[1]));
+  } else if (h === '') {
+    // no-op — normal in-app navigation drives goTo()
+  }
+}
+
+/* ================================================================
+   91 — Printable receipt
+   ================================================================ */
+function findJobById(id) {
+  return STATE.jobs.find(j => j.id === id) || null;
+}
+
+function openReceipt(jobId) { window.location.hash = '#/job/' + encodeURIComponent(jobId) + '/receipt'; }
+function closeReceipt() { window.location.hash = ''; goTo('my-job'); }
+
+function renderReceipt(jobId) {
+  const job = findJobById(jobId);
+  const shell = document.getElementById('receipt-shell');
+  if (!shell) return;
+  if (!job) {
+    shell.innerHTML = `<div class="empty-state"><div class="es-title">Receipt not found.</div></div>`;
+    goTo('receipt-page');
+    return;
+  }
+  const bid = job.acceptedBidId ? STATE.bids.find(b => b.id === job.acceptedBidId) : null;
+  const notary = bid ? STATE.notaries.find(n => n.id === bid.notaryId) : null;
+  const commission = notary?.commissionNumber || notary?.licenseNumber || job.notaryCommission || '—';
+  const tip = Number(job.tip) || 0;
+  const price = bid ? Number(bid.price) : Number(job.startingPrice) || 0;
+  const total = price + tip;
+  shell.innerHTML = `
+    <div class="receipt-brand">
+      <div class="logo">Notary<em>Finder</em></div>
+      <div class="receipt-title">Receipt</div>
+    </div>
+    <table class="receipt-rows">
+      <tr><td class="lbl">Job ID</td><td class="val">${escapeHTML(job.id)}</td></tr>
+      <tr><td class="lbl">Date</td><td class="val">${formatDateTime(job.dateTime)}</td></tr>
+      <tr><td class="lbl">Service</td><td class="val">${escapeHTML(jobServiceLabel(job))}</td></tr>
+      <tr><td class="lbl">Signers</td><td class="val">${job.signatures}</td></tr>
+      <tr><td class="lbl">Location</td><td class="val">${escapeHTML(job.location || '—')}</td></tr>
+      <tr><td class="lbl">Notary</td><td class="val">${escapeHTML(bid?.notaryName || '—')}</td></tr>
+      <tr><td class="lbl">Commission #</td><td class="val">${escapeHTML(String(commission))}</td></tr>
+      <tr><td class="lbl">Customer</td><td class="val">${escapeHTML(job.customerName || STATE.currentUser?.name || '—')}</td></tr>
+      <tr><td class="lbl">Email</td><td class="val">${escapeHTML(job.customerEmail || STATE.currentUser?.email || '—')}</td></tr>
+      <tr><td class="lbl">Price paid</td><td class="val">$${price.toFixed(2)}</td></tr>
+      <tr><td class="lbl">Tip</td><td class="val">$${tip.toFixed(2)}</td></tr>
+      <tr class="receipt-total"><td class="lbl">Total</td><td class="val">$${total.toFixed(2)}</td></tr>
+    </table>
+    <div class="receipt-foot">
+      NotaryFinder — a Print N' Parcel service<br>
+      Thank you for your business. Questions? hello@printnparcel.com
+    </div>
+  `;
+  goTo('receipt-page');
+}
 </script>
 </body>
 </html>
