@@ -54,7 +54,7 @@ export default function MyJobsScreen() {
         data={visible}
         keyExtractor={i => i.id}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} colors={[colors.text]} />}
         ListEmptyComponent={<Text style={styles.empty}>No {tab} jobs.</Text>}
         renderItem={({ item }) => {
           const when = item.date_time ? new Date(item.date_time).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Flexible';

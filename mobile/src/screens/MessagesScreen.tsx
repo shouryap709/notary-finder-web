@@ -40,7 +40,7 @@ export default function MessagesScreen() {
         data={threads}
         keyExtractor={i => i.jobId}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} colors={[colors.text]} />}
         ListEmptyComponent={<Text style={styles.empty}>No conversations yet.</Text>}
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.row} activeOpacity={0.8}

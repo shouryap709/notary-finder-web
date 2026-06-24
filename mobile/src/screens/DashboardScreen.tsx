@@ -111,7 +111,7 @@ export default function DashboardScreen({ navigation }: Props) {
         data={visibleJobs}
         keyExtractor={i => i.id}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} colors={[colors.text]} />}
         ListEmptyComponent={<Text style={styles.empty}>{jobs.length ? t('dashboard.noMatch') : t('dashboard.empty')}</Text>}
         renderItem={({ item }) => (
           <JobCard job={item}

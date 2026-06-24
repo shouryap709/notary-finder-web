@@ -60,7 +60,7 @@ export default function NotificationsScreen() {
         data={items}
         keyExtractor={i => i.id}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.muted} colors={[colors.text]} />}
         ListEmptyComponent={<Text style={styles.empty}>No notifications.</Text>}
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.row} activeOpacity={0.8} onPress={() => open(item)}>
