@@ -1359,6 +1359,8 @@
         </div>
       </div>
 
+      <div id="activity-feed" class="activity-panel"></div>
+
       <div id="home-testimonials" style="margin-top:26px;"></div>
     </div>
 
@@ -5163,6 +5165,8 @@ function b7Init() {
   window.addEventListener('hashchange', b7Route);
   b7Route();
   renderHomeTestimonials();
+  renderActivityFeed();
+  setInterval(renderActivityFeed, 30000);
 }
 
 function b7Route() {
@@ -5175,6 +5179,69 @@ function b7Route() {
   } else if (h === '') {
     // no-op — normal in-app navigation drives goTo()
   }
+}
+
+/* ================================================================
+   95 — Live activity feed (logged-out hero)
+   ================================================================ */
+function cityFromLocation(loc) {
+  if (!loc) return 'the Bay Area';
+  return String(loc).split(',')[0].trim() || 'the Bay Area';
+}
+
+async function renderActivityFeed() {
+  const el = document.getElementById('activity-feed');
+  if (!el) return;
+  // Only show on the logged-out hero.
+  if (sbUser) { el.innerHTML = ''; return; }
+
+  let events = [];
+
+  // Pull real data when Supabase is available; otherwise derive from demo STATE.
+  if (sb) {
+    try {
+      const [jobsRes, reviewsRes, notaryRes] = await Promise.all([
+        sb.from('jobs').select('service_type, services, location_address, created_at, status').order('created_at', { ascending: false }).limit(6),
+        sb.from('reviews').select('rating, created_at').order('created_at', { ascending: false }).limit(4),
+        sb.from('profiles').select('home_address, created_at, role').eq('role', 'notary').order('created_at', { ascending: false }).limit(3)
+      ]);
+      (jobsRes.data || []).forEach(j => {
+        const svc = (j.services && j.services[0]) || j.service_type || 'a document';
+        events.push({ ts: new Date(j.created_at).getTime(), ico: '📄', text: `Someone in ${cityFromLocation(j.location_address)} just posted a ${svc} job` });
+      });
+      (reviewsRes.data || []).forEach(r => {
+        events.push({ ts: new Date(r.created_at).getTime(), ico: '⭐', text: `${r.rating}-star rating just left for a notary` });
+      });
+      (notaryRes.data || []).forEach(n => {
+        events.push({ ts: new Date(n.created_at).getTime(), ico: '✅', text: `A new notary joined in ${cityFromLocation(n.home_address)}` });
+      });
+    } catch (e) { /* fall through to STATE-derived */ }
+  }
+
+  // STATE-derived fallback / augmentation — always gives something to show.
+  if (events.length === 0) {
+    STATE.jobs.slice(0, 6).forEach(j => {
+      events.push({ ts: j.postedAt || Date.now(), ico: '📄', text: `Someone in ${cityFromLocation(j.location)} just hired a notary for ${jobPrimaryService(j)}` });
+    });
+    STATE.notaries.slice(0, 3).forEach((n, i) => {
+      events.push({ ts: Date.now() - (i + 1) * 3600000, ico: '✅', text: `${n.name.split(' ')[0]} ${n.name.split(' ')[1]?.[0] || ''}. joined as a verified notary` });
+    });
+    events.push({ ts: Date.now() - 1800000, ico: '⭐', text: '5-star rating just left for an Apostille job' });
+  }
+
+  events.sort((a, b) => b.ts - a.ts);
+  events = events.slice(0, 10);
+
+  el.innerHTML = `
+    <div class="activity-head"><span class="activity-dot"></span> Recent activity</div>
+    ${events.map(e => `
+      <div class="activity-item">
+        <span class="ai-ico">${e.ico}</span>
+        <span>${escapeHTML(e.text)}</span>
+        <span class="ai-time">${formatTimeAgo(e.ts)}</span>
+      </div>
+    `).join('')}
+  `;
 }
 
 /* ================================================================
