@@ -5,8 +5,10 @@
 import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadHapticsPref } from './src/lib/haptics';
 import Splash from './src/components/Splash';
+import Onboarding from './src/screens/Onboarding';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -84,6 +86,7 @@ function Navigation(): React.JSX.Element {
 
 export default function App(): React.JSX.Element {
   const [booting, setBooting] = useState(true);
+  const [showTour, setShowTour] = useState(false);
 
   useEffect(() => {
     loadHapticsPref();
@@ -92,10 +95,17 @@ export default function App(): React.JSX.Element {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       require('react-native-splash-screen').default?.hide?.();
     } catch {}
+    // Show the first-launch onboarding tour if it hasn't been seen.
+    AsyncStorage.getItem('tourSeen').then(v => { if (v !== '1') setShowTour(true); });
     // Dismiss the JS splash once the bundle has loaded the first frame.
     const t = setTimeout(() => setBooting(false), 350);
     return () => clearTimeout(t);
   }, []);
+
+  function finishTour() {
+    AsyncStorage.setItem('tourSeen', '1').catch(() => {});
+    setShowTour(false);
+  }
 
   return (
     <SafeAreaProvider>
@@ -103,6 +113,7 @@ export default function App(): React.JSX.Element {
         <RoleProvider>
           <NotifProvider>
             <Navigation />
+            {showTour && <Onboarding onDone={finishTour} />}
             {booting && <Splash />}
           </NotifProvider>
         </RoleProvider>
