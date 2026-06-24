@@ -28,6 +28,7 @@
     "react-native-screens": "^3.31.1",
     "react-native-signature-canvas": "^4.7.2",
     "react-native-splash-screen": "^3.3.0",
+    "react-native-svg": "^15.3.0",
     "react-native-url-polyfill": "^2.0.0",
     "react-native-webview": "^13.10.2"
   },

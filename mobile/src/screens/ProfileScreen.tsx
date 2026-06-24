@@ -8,6 +8,7 @@ import Button from '../components/Button';
 import { FONT } from '../theme';
 import { useTheme } from '../ThemeContext';
 import { fetchMyProfile, updateMyProfile, NotaryProfile } from '../lib/supabase';
+import { useRole } from '../RoleContext';
 
 const SERVICES = ['Acknowledgment', 'Jurat', 'Loan Signing', 'Power of Attorney', 'Apostille', 'Real Estate'];
 
@@ -16,6 +17,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 export default function ProfileScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
+  const { role } = useRole();
   const styles = useMemo(() => makeStyles(colors, radius), [colors, radius]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -82,6 +84,12 @@ export default function ProfileScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.body}>
+        {role === 'notary' && (
+          <TouchableOpacity style={styles.earningsLink} onPress={() => navigation.navigate('Earnings')} activeOpacity={0.8}>
+            <Text style={styles.earningsText}>View earnings</Text>
+            <Text style={styles.earningsChevron}>›</Text>
+          </TouchableOpacity>
+        )}
         <Field label={t('profile.fullName')} value={name} onChange={setName} inputProps={{ autoCapitalize: 'words' }} />
         <Field label={t('profile.businessName')} value={business} onChange={setBusiness} inputProps={{ autoCapitalize: 'words' }} />
         <Field label={t('profile.phone')} value={phone} onChange={setPhone} inputProps={{ keyboardType: 'phone-pad' }} />
@@ -125,4 +133,7 @@ const makeStyles = (colors: any, radius: any) => StyleSheet.create({
   chipTextOn: { color: colors.primaryText },
   locBtn: { marginTop: 8, paddingVertical: 8 },
   locBtnText: { fontSize: 11, color: colors.accent, fontWeight: '600', fontFamily: FONT },
+  earningsLink: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, padding: 14, marginBottom: 18 },
+  earningsText: { fontSize: 14, fontWeight: '600', color: colors.text, fontFamily: FONT },
+  earningsChevron: { fontSize: 20, color: colors.muted },
 });

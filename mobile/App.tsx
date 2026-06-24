@@ -22,6 +22,7 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import SignatureScreen from './src/screens/SignatureScreen';
 import FeedbackScreen from './src/screens/FeedbackScreen';
 import PostJobScreen from './src/screens/customer/PostJobScreen';
+import EarningsScreen from './src/screens/EarningsScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -34,6 +35,7 @@ export type RootStackParamList = {
   Signature: { jobId: string };
   Feedback: undefined;
   PostJob: undefined;
+  Earnings: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -66,6 +68,7 @@ function Navigation(): React.JSX.Element {
           <Stack.Screen name="Signature" component={SignatureScreen} options={{ title: 'Signature' }} />
           <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: 'Send feedback' }} />
           <Stack.Screen name="PostJob" component={PostJobScreen} options={{ title: 'Post a job' }} />
+          <Stack.Screen name="Earnings" component={EarningsScreen} options={{ title: 'Earnings' }} />
         </Stack.Navigator>
       </NavigationContainer>
     </>
