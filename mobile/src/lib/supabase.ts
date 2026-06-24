@@ -113,14 +113,25 @@ export async function updateMyProfile(patch: Partial<NotaryProfile>) {
   if (error) throw error;
 }
 
+const JOBS_CACHE_KEY = 'cachedOpenJobs';
+
 export async function fetchOpenJobs(): Promise<Job[]> {
-  const { data, error } = await supabase
-    .from('jobs')
-    .select('id,service_type,services,signatures,notary_preference,location_address,location_lat,location_lng,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
-    .eq('status', 'open')
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data ?? [];
+  try {
+    const { data, error } = await supabase
+      .from('jobs')
+      .select('id,service_type,services,signatures,notary_preference,location_address,location_lat,location_lng,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
+      .eq('status', 'open')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    const jobs = data ?? [];
+    // Cache the feed so it still renders when offline (feature 127).
+    AsyncStorage.setItem(JOBS_CACHE_KEY, JSON.stringify(jobs)).catch(() => {});
+    return jobs;
+  } catch (e) {
+    const cached = await AsyncStorage.getItem(JOBS_CACHE_KEY);
+    if (cached) return JSON.parse(cached);
+    throw e;
+  }
 }
 
 export async function fetchJob(id: string): Promise<Job | null> {

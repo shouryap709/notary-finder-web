@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadHapticsPref } from './src/lib/haptics';
 import Splash from './src/components/Splash';
+import OfflineBanner from './src/components/OfflineBanner';
 import Onboarding from './src/screens/Onboarding';
 import { wrapSentry } from './src/lib/sentry';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
@@ -115,6 +116,7 @@ function App(): React.JSX.Element {
         <RoleProvider>
           <NotifProvider>
             <Navigation />
+            <OfflineBanner />
             {showTour && <Onboarding onDone={finishTour} />}
             {booting && <Splash />}
           </NotifProvider>
