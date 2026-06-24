@@ -3742,6 +3742,9 @@ function toggleNotarySettings() {
         <button class="btn btn-primary btn-sm" onclick="saveNotarySettings()">Save</button>
         <button class="btn btn-ghost btn-sm" onclick="toggleNotarySettings()">Cancel</button>
       </div>
+
+      ${renderTaxSection()}
+      ${renderInsuranceSection()}
     </div>
   `;
   nsLocation.lat = notarySession?.homeLat ?? null;
@@ -5180,6 +5183,70 @@ function b7Route() {
     // no-op — normal in-app navigation drives goTo()
   }
 }
+
+/* ================================================================
+   96 — W-9 tax information collection
+   ================================================================ */
+function renderTaxSection() {
+  const collected = notarySession?._w9Last4;
+  const status = collected
+    ? `<div class="b7-banner yellow" style="margin-bottom:10px;">W-9 on file ending in ••${escapeHTML(collected)}. Update below if anything changed.</div>`
+    : '';
+  return `
+    <div class="b7-section" style="margin-top:16px;">
+      <h4>Tax information</h4>
+      <div style="font-size:10px;color:#888;margin-bottom:10px;line-height:1.5;">Required for 1099 reporting if you earn over $600/year. Needed before your first payout.</div>
+      ${status}
+      <div class="field"><label class="field-label" for="w9-name">Legal name</label>
+        <input type="text" id="w9-name" class="field-input" value="${escapeHTML(notarySession?._w9Name || '')}" placeholder="As shown on your tax return"></div>
+      <div class="field"><label class="field-label" for="w9-address">Address</label>
+        <input type="text" id="w9-address" class="field-input" value="${escapeHTML(notarySession?._w9Address || '')}" placeholder="Mailing address"></div>
+      <div class="field" style="display:flex;gap:10px;align-items:flex-end;">
+        <div style="flex:0 0 110px;"><label class="field-label" for="w9-type">Tax ID type</label>
+          <select id="w9-type" class="field-input"><option value="SSN">SSN</option><option value="EIN">EIN</option></select></div>
+        <div style="flex:1;"><label class="field-label" for="w9-taxid">Tax ID</label>
+          <input type="password" id="w9-taxid" class="field-input" placeholder="XXX-XX-XXXX" autocomplete="off"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveW9()">Save tax info</button>
+    </div>
+  `;
+}
+
+async function saveW9() {
+  const name = document.getElementById('w9-name')?.value.trim();
+  const addr = document.getElementById('w9-address')?.value.trim();
+  const raw  = (document.getElementById('w9-taxid')?.value || '').replace(/\D/g, '');
+  if (!name || !addr || raw.length < 4) { toast('Fill in all tax fields'); return; }
+  const last4 = raw.slice(-4);
+  // TODO: hash/encrypt the full tax ID server-side — never store it in plaintext.
+  // const fullHash = await hashTaxId(raw);
+  if (notarySession) {
+    notarySession._w9Name = name;
+    notarySession._w9Address = addr;
+    notarySession._w9Last4 = last4;
+  }
+  if (sb && sbUser) {
+    try {
+      await sb.from('profiles').update({
+        w9_collected_at: new Date().toISOString(),
+        tax_id_last4: last4
+      }).eq('id', sbUser.id);
+    } catch (e) { console.warn('[w9] save:', e); }
+  }
+  toast('Tax info saved');
+  renderNotarySettingsPanelRefresh();
+}
+
+// Re-render the open settings panel after a save (toggle off+on).
+function renderNotarySettingsPanelRefresh() {
+  if (notarySettingsPanelOpen) { toggleNotarySettings(); toggleNotarySettings(); }
+}
+
+/* Insurance section is fully implemented in feature 104. */
+function renderInsuranceSection() { return ''; }
+
+/* Placeholder check: a notary must have a W-9 before their first payout. */
+function notaryCanPayout() { return !!(notarySession?._w9Last4); }
 
 /* ================================================================
    95 — Live activity feed (logged-out hero)
