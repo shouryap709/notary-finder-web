@@ -96,6 +96,14 @@
     "privacy": "Privacy policy",
     "help": "Help & FAQ",
     "version": "Version",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "notifications": "Notifications",
+    "notifNewBid": "New bid on my job",
+    "notifNewJob": "New job posted near me",
+    "notifBidAccepted": "Bid accepted",
+    "notifJobReminders": "Job reminders",
+    "notifMarketing": "Marketing emails",
+    "notifWeeklyDigest": "Weekly digest",
+    "sendFeedback": "Send feedback"
   }
 }

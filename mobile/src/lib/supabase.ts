@@ -32,6 +32,7 @@ export type NotaryProfile = {
   reviews_count?: number;
   verification_status?: string | null;
   notifications_enabled?: boolean | null;
+  notification_prefs?: Record<string, boolean> | null;
   proof_photo_path?: string | null;
 };
 
@@ -85,7 +86,7 @@ export async function fetchMyProfile(): Promise<NotaryProfile | null> {
   if (!session) return null;
   const { data } = await supabase
     .from('profiles')
-    .select('id,full_name,business_name,email,phone,license_number,state,services,home_address,home_lat,home_lng,rating,reviews_count,verification_status,notifications_enabled')
+    .select('id,full_name,business_name,email,phone,license_number,state,services,home_address,home_lat,home_lng,rating,reviews_count,verification_status,notifications_enabled,notification_prefs')
     .eq('id', session.user.id)
     .maybeSingle();
   return data ?? null;

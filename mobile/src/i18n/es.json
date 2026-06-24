@@ -96,6 +96,14 @@
     "privacy": "Política de privacidad",
     "help": "Ayuda y preguntas",
     "version": "Versión",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "notifications": "Notificaciones",
+    "notifNewBid": "Nueva oferta en mi trabajo",
+    "notifNewJob": "Nuevo trabajo cerca de mí",
+    "notifBidAccepted": "Oferta aceptada",
+    "notifJobReminders": "Recordatorios de trabajo",
+    "notifMarketing": "Correos de marketing",
+    "notifWeeklyDigest": "Resumen semanal",
+    "sendFeedback": "Enviar comentarios"
   }
 }

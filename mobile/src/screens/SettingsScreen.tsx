@@ -24,14 +24,26 @@ export default function SettingsScreen({ navigation }: Props) {
   const [haptics, setHaptics] = useState(isHapticsEnabled());
   const isEs = i18n.language?.startsWith('es');
 
+  const DEFAULT_PREFS = { new_bid: true, new_job_near: true, bid_accepted: true, job_reminders: true, marketing: false, weekly_digest: true };
+  const [prefs, setPrefs] = useState<Record<string, boolean>>(DEFAULT_PREFS);
+
   function toggleHaptics(v: boolean) {
     setHaptics(v);
     setHapticsEnabled(v);
     if (v) hapticLight();
   }
 
+  function togglePref(key: string, v: boolean) {
+    const next = { ...prefs, [key]: v };
+    setPrefs(next);
+    updateMyProfile({ notification_prefs: next }).catch(() => {});
+  }
+
   useEffect(() => {
-    fetchMyProfile().then(p => { if (p?.notifications_enabled != null) setNotif(!!p.notifications_enabled); });
+    fetchMyProfile().then(p => {
+      if (p?.notifications_enabled != null) setNotif(!!p.notifications_enabled);
+      if (p?.notification_prefs) setPrefs({ ...DEFAULT_PREFS, ...p.notification_prefs });
+    });
   }, []);
 
   function toggleNotif(v: boolean) {
@@ -65,6 +77,14 @@ export default function SettingsScreen({ navigation }: Props) {
         <Row label={t('settings.darkMode')} right={<Switch value={mode === 'dark'} onValueChange={toggleMode} />} />
         <Row label={t('settings.haptics')} right={<Switch value={haptics} onValueChange={toggleHaptics} />} />
         <Row label={t('settings.language')} value={isEs ? 'Español' : 'English'} onPress={() => setLanguage(isEs ? 'en' : 'es')} />
+
+        <Text style={styles.section}>{t('settings.notifications')}</Text>
+        <Row label={t('settings.notifNewBid')} right={<Switch value={prefs.new_bid} onValueChange={v => togglePref('new_bid', v)} />} />
+        <Row label={t('settings.notifNewJob')} right={<Switch value={prefs.new_job_near} onValueChange={v => togglePref('new_job_near', v)} />} />
+        <Row label={t('settings.notifBidAccepted')} right={<Switch value={prefs.bid_accepted} onValueChange={v => togglePref('bid_accepted', v)} />} />
+        <Row label={t('settings.notifJobReminders')} right={<Switch value={prefs.job_reminders} onValueChange={v => togglePref('job_reminders', v)} />} />
+        <Row label={t('settings.notifMarketing')} right={<Switch value={prefs.marketing} onValueChange={v => togglePref('marketing', v)} />} />
+        <Row label={t('settings.notifWeeklyDigest')} right={<Switch value={prefs.weekly_digest} onValueChange={v => togglePref('weekly_digest', v)} />} />
 
         <Text style={styles.section}>{t('settings.about')}</Text>
         <Row label={t('settings.privacy')} onPress={() => Linking.openURL(PRIVACY_URL)} />
