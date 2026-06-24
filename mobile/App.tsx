@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadHapticsPref } from './src/lib/haptics';
 import Splash from './src/components/Splash';
 import Onboarding from './src/screens/Onboarding';
+import { wrapSentry } from './src/lib/sentry';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -85,7 +86,7 @@ function Navigation(): React.JSX.Element {
   );
 }
 
-export default function App(): React.JSX.Element {
+function App(): React.JSX.Element {
   const [booting, setBooting] = useState(true);
   const [showTour, setShowTour] = useState(false);
 
@@ -122,3 +123,5 @@ export default function App(): React.JSX.Element {
     </SafeAreaProvider>
   );
 }
+
+export default wrapSentry(App);

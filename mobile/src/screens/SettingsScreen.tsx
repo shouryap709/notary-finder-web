@@ -9,6 +9,7 @@ import { useTheme } from '../ThemeContext';
 import { setLanguage } from '../i18n';
 import { signOut, fetchMyProfile, updateMyProfile } from '../lib/supabase';
 import { isHapticsEnabled, setHapticsEnabled, hapticLight } from '../lib/haptics';
+import { captureException } from '../lib/sentry';
 import pkg from '../../package.json';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -91,6 +92,9 @@ export default function SettingsScreen({ navigation }: Props) {
         <Row label={t('settings.help')} onPress={() => Linking.openURL(FAQ_URL)} />
         <Row label={t('settings.version')} value={pkg.version} />
         <Row label={t('settings.sendFeedback')} onPress={() => navigation.navigate('Feedback')} />
+        {__DEV__ && (
+          <Row label="Test crash report" onPress={() => { captureException(new Error('Manual test crash from Settings')); }} />
+        )}
 
         <TouchableOpacity style={styles.signOut} onPress={handleSignOut}>
           <Text style={styles.signOutText}>{t('settings.signOut')}</Text>
