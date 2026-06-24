@@ -1,0 +1,185 @@
+import 'react-native-url-polyfill/auto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
+
+/** Same Supabase project the web marketplace uses. */
+export const SUPABASE_URL = 'https://yjjrrenthbflammjqpva.supabase.co';
+export const SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlqanJyZW50aGJmbGFtbWpxcHZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxOTYzOTEsImV4cCI6MjA5NTc3MjM5MX0.YSQ6NasbhdcSB5jXUJSxDZxTKmSGMpx3CdphqRNnUdw';
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    storage: AsyncStorage,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+});
+
+export type NotaryProfile = {
+  id: string;
+  full_name?: string;
+  business_name?: string | null;
+  email?: string;
+  phone?: string | null;
+  license_number?: string | null;
+  state?: string | null;
+  services?: string[] | null;
+  home_address?: string | null;
+  home_lat?: number | null;
+  home_lng?: number | null;
+  rating?: number;
+  reviews_count?: number;
+  verification_status?: string | null;
+  notifications_enabled?: boolean | null;
+  notification_prefs?: Record<string, boolean> | null;
+  proof_photo_path?: string | null;
+};
+
+export type Job = {
+  id: string;
+  service_type?: string;
+  services?: string[] | null;
+  signatures?: number;
+  notary_preference?: string;
+  location_address?: string;
+  location_lat?: number | null;
+  location_lng?: number | null;
+  date_time?: string | null;
+  notes?: string | null;
+  starting_price?: number;
+  suggested_price?: number;
+  status?: string;
+  proof_photo_path?: string | null;
+  signature_file_path?: string | null;
+};
+
+export async function getSession() {
+  const { data } = await supabase.auth.getSession();
+  return data.session;
+}
+
+export async function signInNotary(email: string, password: string) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data.user;
+}
+
+export async function signUpOrInNotary(email: string, password: string, name: string) {
+  const { data: up, error: upErr } = await supabase.auth.signUp({ email, password });
+  if (!upErr && up.user) {
+    if (!up.session) return { pendingVerification: true as const, email };
+    await supabase.from('profiles').upsert({ id: up.user.id, role: 'notary', full_name: name, email });
+    return { user: up.user };
+  }
+  const { data: inData, error: inErr } = await supabase.auth.signInWithPassword({ email, password });
+  if (inErr) throw inErr;
+  return { user: inData.user };
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function fetchMyProfile(): Promise<NotaryProfile | null> {
+  const session = await getSession();
+  if (!session) return null;
+  const { data } = await supabase
+    .from('profiles')
+    .select('id,full_name,business_name,email,phone,license_number,state,services,home_address,home_lat,home_lng,rating,reviews_count,verification_status,notifications_enabled,notification_prefs')
+    .eq('id', session.user.id)
+    .maybeSingle();
+  return data ?? null;
+}
+
+export async function updateMyProfile(patch: Partial<NotaryProfile>) {
+  const session = await getSession();
+  if (!session) throw new Error('Not signed in');
+  const { error } = await supabase.from('profiles').update(patch).eq('id', session.user.id);
+  if (error) throw error;
+}
+
+export async function fetchOpenJobs(): Promise<Job[]> {
+  const { data, error } = await supabase
+    .from('jobs')
+    .select('id,service_type,services,signatures,notary_preference,location_address,location_lat,location_lng,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
+    .eq('status', 'open')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function fetchJob(id: string): Promise<Job | null> {
+  const { data } = await supabase
+    .from('jobs')
+    .select('id,service_type,services,signatures,notary_preference,location_address,location_lat,location_lng,date_time,notes,starting_price,suggested_price,status,proof_photo_path')
+    .eq('id', id)
+    .maybeSingle();
+  return data ?? null;
+}
+
+/** Minimal base64 → Uint8Array (no atob/Buffer dependency in Hermes). */
+function base64ToBytes(b64: string): Uint8Array {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lookup = new Uint8Array(256);
+  for (let i = 0; i < chars.length; i++) lookup[chars.charCodeAt(i)] = i;
+  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
+  const len = clean.length;
+  const bytesLen = Math.floor((len * 3) / 4);
+  const bytes = new Uint8Array(bytesLen);
+  let p = 0;
+  for (let i = 0; i < len; i += 4) {
+    const e1 = lookup[clean.charCodeAt(i)];
+    const e2 = lookup[clean.charCodeAt(i + 1)];
+    const e3 = lookup[clean.charCodeAt(i + 2)];
+    const e4 = lookup[clean.charCodeAt(i + 3)];
+    bytes[p++] = (e1 << 2) | (e2 >> 4);
+    if (p < bytesLen) bytes[p++] = ((e2 & 15) << 4) | (e3 >> 2);
+    if (p < bytesLen) bytes[p++] = ((e3 & 3) << 6) | e4;
+  }
+  return bytes;
+}
+
+/** Upload a captured proof photo and record its path on the job. */
+export async function uploadProofPhoto(jobId: string, base64: string, ext: string, contentType: string) {
+  const path = `${jobId}/proof.${ext}`;
+  const bytes = base64ToBytes(base64);
+  const { error: upErr } = await supabase.storage.from('job-documents').upload(path, bytes, { contentType, upsert: true });
+  if (upErr) throw upErr;
+  const { error } = await supabase.from('jobs').update({ proof_photo_path: path }).eq('id', jobId);
+  if (error) throw error;
+  return path;
+}
+
+/** Upload a captured signature (base64 PNG) and record its path on the job. */
+export async function uploadSignature(jobId: string, base64Png: string) {
+  const clean = base64Png.replace(/^data:image\/\w+;base64,/, '');
+  const path = `${jobId}/signature.png`;
+  const bytes = base64ToBytes(clean);
+  const { error: upErr } = await supabase.storage.from('job-documents').upload(path, bytes, { contentType: 'image/png', upsert: true });
+  if (upErr) throw upErr;
+  const { error } = await supabase.from('jobs').update({ signature_file_path: path }).eq('id', jobId);
+  if (error) throw error;
+  return path;
+}
+
+/** Submit in-app feedback (feature 110) into the shared feedback_responses table. */
+export async function submitAppFeedback(score: number, comment: string) {
+  const session = await getSession();
+  const { error } = await supabase.from('feedback_responses').insert({
+    user_id: session?.user.id ?? null,
+    score,
+    comment: comment || null,
+    page_url: 'mobile-app',
+  });
+  if (error) throw error;
+}
+
+export async function placeBid(jobId: string, price: number, message: string) {
+  const session = await getSession();
+  if (!session) throw new Error('Not signed in');
+  const { error } = await supabase.from('bids').insert({
+    job_id: jobId, notary_id: session.user.id, price, message: message || null, status: 'pending',
+  });
+  if (error) throw error;
+}
